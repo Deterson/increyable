@@ -1,30 +1,71 @@
 import { describe, expect, it } from 'vitest'
-import { noteFreq } from './sound.ts'
+import { LOOPS_PER_CHORD, noteFreq } from './sound.ts'
 
-// do3 = 130,81 Hz ; chaque demi-ton multiplie par 2^(1/12).
-const semitones = (from: number, to: number): number => Math.round(12 * Math.log2(to / from))
+// Fréquences des notes utilisées, en Hz.
+const HZ = {
+  re3: 146.83,
+  do3: 130.81,
+  mi3: 164.81,
+  fa3: 174.61,
+  sol3: 196.0,
+  la3: 220.0,
+  si3: 246.94,
+  do4: 261.63,
+  re4: 293.66,
+  mi4: 329.63,
+  sol4: 392.0,
+}
+
+/** Les quatre notes de D, F, J, K à une boucle donnée. */
+const notes = (act: 1 | 2 | 3, loop: number): number[] => (['D', 'F', 'J', 'K'] as const).map((k) => noteFreq(k, act, loop))
+
+const expectChord = (actual: number[], expected: number[]): void => {
+  expect(actual).toHaveLength(4)
+  actual.forEach((f, i) => expect(f).toBeCloseTo(expected[i]!, 1))
+}
+
+const DO_MI_SOL_SI = [HZ.do3, HZ.mi3, HZ.sol3, HZ.si3]
+const FA_LA_DO_MI = [HZ.fa3, HZ.la3, HZ.do4, HZ.mi4]
 
 describe('notes des touches', () => {
-  it('acte 1 : do, mi, sol, si', () => {
-    const f = (['D', 'F', 'J', 'K'] as const).map((k) => noteFreq(k, 1))
-    expect(f[0]).toBeCloseTo(130.81, 1)
-    expect([semitones(f[0]!, f[1]!), semitones(f[0]!, f[2]!), semitones(f[0]!, f[3]!)]).toEqual([4, 7, 11])
+  it('chaque accord reste deux boucles', () => {
+    expect(LOOPS_PER_CHORD).toBe(2)
   })
 
-  it('acte 2 : fa, la, do, mi', () => {
-    const f = (['D', 'F', 'J', 'K'] as const).map((k) => noteFreq(k, 2))
-    expect(f[0]).toBeCloseTo(174.61, 1)
-    expect([semitones(f[0]!, f[1]!), semitones(f[0]!, f[2]!), semitones(f[0]!, f[3]!)]).toEqual([4, 7, 11])
-    expect(f[2]).toBeCloseTo(261.63, 1)
-    expect(f[3]).toBeCloseTo(329.63, 1)
+  it('acte 1 : toujours do, mi, sol, si', () => {
+    for (const loop of [0, 1, 2, 3, 10, 99]) expectChord(notes(1, loop), DO_MI_SOL_SI)
   })
 
-  it('acte 3 : la, do, mi, sol', () => {
-    const f = (['D', 'F', 'J', 'K'] as const).map((k) => noteFreq(k, 3))
-    expect(f[0]).toBeCloseTo(220, 1)
-    expect(f[1]).toBeCloseTo(261.63, 1)
-    expect(f[2]).toBeCloseTo(329.63, 1)
-    expect(f[3]).toBeCloseTo(392, 1)
-    expect([semitones(f[0]!, f[1]!), semitones(f[0]!, f[2]!), semitones(f[0]!, f[3]!)]).toEqual([3, 7, 10])
+  it('acte 2 : do, mi, sol, si, puis fa, la, do, mi, toutes les deux boucles', () => {
+    expectChord(notes(2, 0), DO_MI_SOL_SI)
+    expectChord(notes(2, 1), DO_MI_SOL_SI)
+    expectChord(notes(2, 2), FA_LA_DO_MI)
+    expectChord(notes(2, 3), FA_LA_DO_MI)
+    expectChord(notes(2, 4), DO_MI_SOL_SI)
+    expectChord(notes(2, 6), FA_LA_DO_MI)
+  })
+
+  it('acte 3 : quatre accords de deux boucles, puis on recommence', () => {
+    const suite = [
+      [HZ.mi3, HZ.sol3, HZ.do4, HZ.re4],
+      FA_LA_DO_MI,
+      [HZ.re3, HZ.fa3, HZ.la3, HZ.do4],
+      [HZ.la3, HZ.do4, HZ.mi4, HZ.sol4],
+    ]
+    suite.forEach((chord, i) => {
+      expectChord(notes(3, 2 * i), chord)
+      expectChord(notes(3, 2 * i + 1), chord)
+    })
+    expectChord(notes(3, 8), suite[0]!)
+    expectChord(notes(3, 14), suite[3]!)
+  })
+
+  it('le ré du premier accord de l’acte 3 est sa note la plus haute', () => {
+    const first = notes(3, 0)
+    expect(Math.max(...first)).toBe(first[3])
+  })
+
+  it('un nombre de boucles négatif reste sur le premier accord', () => {
+    expectChord(notes(3, -5), notes(3, 0))
   })
 })

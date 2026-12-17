@@ -40,6 +40,13 @@ export function createGame(storage: Storage) {
   /** Efficacité d'un agent juste avant son dernier recadrage, affichée sous sa barre. */
   const fixedFrom = reactive<Record<number, number>>({})
   let recHinted = false
+  // Acte en cours et nombre de boucles à ce moment, pour la suite d'accords.
+  let chordAct = state.value.act
+  let chordBase = state.value.loops
+  const markAct = (): void => {
+    chordAct = state.value.act
+    chordBase = state.value.loops
+  }
   const lastFire = reactive<Partial<Record<Action, { out: number; mult: number }>>>({})
   const hit = reactive<Record<Action, boolean>>({ D: false, F: false, J: false, K: false })
   let last = performance.now()
@@ -57,12 +64,15 @@ export function createGame(storage: Storage) {
   }
 
   function consume(fires: Fire[]): void {
+    const S = state.value
+    // Les accords repartent du début à chaque changement d'acte.
+    if (S.act !== chordAct) markAct()
     const audible = fires.length <= AUDIBLE_FIRES
     for (const e of fires) {
       lastFire[e.action] = { out: e.out, mult: e.mult }
       if (!audible) continue
       if (e.src === 'track') flash(e.action, 110)
-      sound.blip(e.action, e.mult, state.value.act)
+      sound.blip(e.action, e.mult, S.act, S.loops - chordBase)
     }
   }
 
@@ -215,6 +225,7 @@ export function createGame(storage: Storage) {
 
   function replace(S: GameState, text?: string): void {
     state.value = S
+    markAct()
     recHinted = false
     for (const k of Object.keys(fixedFrom)) delete fixedFrom[+k]
     save()

@@ -7,14 +7,36 @@ type Note = keyof typeof SEMITONES
 /** Fréquence d'une note, la 440 Hz étant le la de l'octave 4. */
 const hz = (note: Note, octave: number): number => 440 * 2 ** ((12 * (octave + 1) + SEMITONES[note] - 69) / 12)
 
-/** Les quatre touches jouent do, mi, sol, si à l'acte 1 ; fa, la, do, mi à l'acte 2 ; la, do, mi, sol à l'acte 3. */
-const NOTES: Record<1 | 2 | 3, Record<Action, number>> = {
-  1: { D: hz('do', 3), F: hz('mi', 3), J: hz('sol', 3), K: hz('si', 3) },
-  2: { D: hz('fa', 3), F: hz('la', 3), J: hz('do', 4), K: hz('mi', 4) },
-  3: { D: hz('la', 3), F: hz('do', 4), J: hz('mi', 4), K: hz('sol', 4) },
+/** Les notes de D, F, J et K. */
+type Chord = Record<Action, number>
+const chord = (d: [Note, number], f: [Note, number], j: [Note, number], k: [Note, number]): Chord => ({
+  D: hz(...d),
+  F: hz(...f),
+  J: hz(...j),
+  K: hz(...k),
+})
+
+const DO_MI_SOL_SI = chord(['do', 3], ['mi', 3], ['sol', 3], ['si', 3])
+const DO_MI_SOL_RE = chord(['mi', 3], ['sol', 3], ['do', 4], ['re', 4])
+const FA_LA_DO_MI = chord(['fa', 3], ['la', 3], ['do', 4], ['mi', 4])
+const RE_FA_LA_DO = chord(['re', 3], ['fa', 3], ['la', 3], ['do', 4])
+const LA_DO_MI_SOL = chord(['la', 3], ['do', 4], ['mi', 4], ['sol', 4])
+
+/** Boucles pendant lesquelles chaque accord reste en place. */
+export const LOOPS_PER_CHORD = 2
+
+/** Suite d'accords de chaque acte, répétée en boucle. */
+const CHORDS: Record<1 | 2 | 3, Chord[]> = {
+  1: [DO_MI_SOL_SI],
+  2: [DO_MI_SOL_SI, FA_LA_DO_MI],
+  3: [DO_MI_SOL_RE, FA_LA_DO_MI, RE_FA_LA_DO, LA_DO_MI_SOL],
 }
 
-export const noteFreq = (k: Action, act: 1 | 2 | 3): number => NOTES[act][k]
+/** Note d'une touche, `loop` étant le nombre de boucles écoulées depuis le début de l'acte. */
+export function noteFreq(k: Action, act: 1 | 2 | 3, loop: number): number {
+  const chords = CHORDS[act]
+  return chords[Math.floor(Math.max(0, loop) / LOOPS_PER_CHORD) % chords.length]![k]
+}
 
 export function createSound() {
   const enabled = ref(false)
@@ -28,13 +50,13 @@ export function createSound() {
     }
   }
 
-  function blip(k: Action, mult: number, act: 1 | 2 | 3): void {
+  function blip(k: Action, mult: number, act: 1 | 2 | 3, loop: number): void {
     if (!enabled.value || !ac) return
     const o = ac.createOscillator()
     const g = ac.createGain()
     const t = ac.currentTime
     o.type = k === 'D' ? 'triangle' : 'sine'
-    o.frequency.value = noteFreq(k, act)
+    o.frequency.value = noteFreq(k, act, loop)
     g.gain.setValueAtTime(0.0001, t)
     g.gain.exponentialRampToValueAtTime(0.09, t + 0.008)
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22 + 0.08 * mult)
