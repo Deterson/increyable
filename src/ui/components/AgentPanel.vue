@@ -26,8 +26,11 @@ const facts = computed(() => {
 const agents = computed(() =>
   S.value.agents.map((g, i) => {
     const known = g.kn > 0
+    const was = game.fixedFrom[i]
+    const fixed = known && was !== undefined
     const x = known ? g.e : said(g)
-    return { i, name: AGENT_NAMES[i], known, width: x * 100, label: (known ? 'Vérifié : ' : 'Annonce : ') + pct(x) }
+    const label = fixed ? `${pct(was)} → 100 %` : (known ? 'Vérifié : ' : 'Annonce : ') + pct(x)
+    return { i, name: AGENT_NAMES[i], known, fixed, width: x * 100, label }
   }),
 )
 
@@ -49,7 +52,7 @@ const onAuto = (e: Event): void => game.setAuto(+(e.target as HTMLInputElement).
         <span>{{ a.name }}</span>
         <div>
           <i :class="{ v: a.known }"><b :style="{ width: a.width + '%' }"></b></i>
-          <small>{{ a.label }}</small>
+          <small :class="{ fixed: a.fixed }">{{ a.label }}</small>
         </div>
         <button :disabled="S.att < CFG.attCost.check" @click="game.check(a.i)">Vérifier {{ CFG.attCost.check }}</button>
         <button :disabled="S.att < CFG.attCost.fix" @click="game.fix(a.i)">Recadrer {{ CFG.attCost.fix }}</button>

@@ -123,8 +123,6 @@ export const MSG = {
   noBase: 'Les agents copient ta machine, et elle ne gagne rien pour l’instant. Laisse tourner une boucle qui vend.',
   refused: 'Paiement refusé : il y avait moins que ce que tu croyais. La caisse ferme quelques secondes.',
   check: (S: GameState, agent: number): string => `${AGENT_NAMES[agent]} tourne en réalité à ${pct(S.agents[agent]!.e)}.`,
-  fix: (agent: number, was: number): string =>
-    AGENT_NAMES[agent] + (was > 0.8 ? ` tournait déjà à ${pct(was)}. Attention gâchée.` : ` était tombé à ${pct(was)}. Retour à 100 %.`),
   spread: 'Tous les agents copient maintenant ta machine actuelle.',
   twoTracks: 'Deux pistes. Essaie de placer des actions différentes sur le même temps : c’est un accord, et il multiplie.',
   trackAdded: (n: number): string => `Piste ${n} ajoutée.`,

@@ -37,6 +37,8 @@ export function createGame(storage: Storage) {
   const ending = ref(false)
   const sound = createSound()
   const message = ref('')
+  /** Efficacité d'un agent juste avant son dernier recadrage, affichée sous sa barre. */
+  const fixedFrom = reactive<Record<number, number>>({})
   let recHinted = false
   const lastFire = reactive<Partial<Record<Action, { out: number; mult: number }>>>({})
   const hit = reactive<Record<Action, boolean>>({ D: false, F: false, J: false, K: false })
@@ -60,7 +62,7 @@ export function createGame(storage: Storage) {
       lastFire[e.action] = { out: e.out, mult: e.mult }
       if (!audible) continue
       if (e.src === 'track') flash(e.action, 110)
-      sound.blip(e.action, e.mult)
+      sound.blip(e.action, e.mult, state.value.act)
     }
   }
 
@@ -107,10 +109,11 @@ export function createGame(storage: Storage) {
           say(MSG.refused)
           break
         case 'check':
+          delete fixedFrom[e.agent]
           say(MSG.check(S, e.agent))
           break
         case 'fix':
-          say(MSG.fix(e.agent, e.was))
+          fixedFrom[e.agent] = e.was
           break
         case 'spread':
           say(MSG.spread)
@@ -213,6 +216,7 @@ export function createGame(storage: Storage) {
   function replace(S: GameState, text?: string): void {
     state.value = S
     recHinted = false
+    for (const k of Object.keys(fixedFrom)) delete fixedFrom[+k]
     save()
     if (text) say(text)
     else hint()
@@ -235,6 +239,7 @@ export function createGame(storage: Storage) {
   return {
     state,
     message,
+    fixedFrom,
     speed,
     ending,
     sound,

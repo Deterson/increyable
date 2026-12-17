@@ -549,6 +549,11 @@ button:disabled {
   color: var(--soft);
 }
 
+.ag small.fixed {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .ag button {
   border: 1.5px solid var(--line);
   background: none;
