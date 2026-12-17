@@ -1,0 +1,36 @@
+import { JUMP } from './balance.ts'
+import { buy, tick } from './engine.ts'
+import { bpNow, fresh } from './state.ts'
+import { canon } from './tracks.ts'
+import type { GameState } from './types.ts'
+
+const DT = 0.05
+
+function settle(S: GameState): void {
+  for (let i = 0; i < JUMP.settle / DT; i++) tick(S, DT)
+}
+
+/** Partie déjà avancée à l'acte 2 ou 3, pour tester sans tout rejouer. */
+export function jumpTo(act: 2 | 3, seed: number): GameState {
+  const S = fresh(seed)
+  const a2 = JUMP.act2
+  Object.assign(S.ups, a2.ups)
+  S.flags = { K: true, looped: true }
+  S.tracks = canon(a2.tracks, a2.actionsPerTrack)
+  S.act = 2
+  S.cr = a2.cr
+  S.total = a2.total
+  settle(S)
+  S.bp = bpNow(S)
+  if (act === 3) {
+    Object.assign(S.ups, JUMP.act3.ups)
+    S.hist = []
+    settle(S)
+    S.bp = bpNow(S)
+    S.cr = 1e9
+    for (let i = 0; i < JUMP.act3.agents; i++) buy(S, 'agent')
+    S.act = 3
+    S.cr = JUMP.act3.cr
+  }
+  return S
+}

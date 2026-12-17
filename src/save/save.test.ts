@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest'
+import { jumpTo, tick } from '../engine/index.ts'
+import { SAVE_KEY, SAVE_VERSION, decode, encode, loadGame, saveGame } from './index.ts'
+
+describe('sauvegarde', () => {
+  it('relit exactement ce qu’elle a écrit', () => {
+    const S = jumpTo(2, 5)
+    tick(S, 3)
+    expect(decode(encode(S))).toEqual(S)
+  })
+
+  it('une partie relue continue comme l’originale', () => {
+    const S = jumpTo(2, 5)
+    const copy = decode(encode(S))!
+    for (let i = 0; i < 200; i++) {
+      tick(S, 0.05)
+      tick(copy, 0.05)
+    }
+    expect(copy).toEqual(S)
+  })
+
+  it('renvoie null sans sauvegarde ou avec du texte illisible', () => {
+    expect(decode(null)).toBeNull()
+    expect(decode('')).toBeNull()
+    expect(decode('{pas du json')).toBeNull()
+    expect(decode('{"version":1}')).toBeNull()
+    expect(decode('{"version":1,"state":{"cr":"x","tracks":[]}}')).toBeNull()
+  })
+
+  it('refuse une version plus récente que la sienne', () => {
+    const raw = JSON.stringify({ version: SAVE_VERSION + 1, state: jumpTo(2, 1) })
+    expect(decode(raw)).toBeNull()
+  })
+
+  it('applique les migrations dans l’ordre', () => {
+    const old = JSON.stringify({ version: 1, state: { cr: 5, tracks: [], vieux: true } })
+    const migrations = {
+      1: (s: Record<string, unknown>) => ({ ...s, cr: (s.cr as number) * 10 }),
+      2: (s: Record<string, unknown>) => ({ ...s, brut: 7 }),
+    }
+    const S = decode(old, migrations, 3)!
+    expect(S.cr).toBe(50)
+    expect(S.brut).toBe(7)
+  })
+
+  it('refuse une sauvegarde dont une migration manque', () => {
+    const old = JSON.stringify({ version: 1, state: { cr: 5, tracks: [] } })
+    expect(decode(old, {}, 2)).toBeNull()
+  })
+
+  it('complète les champs manquants avec ceux d’une partie neuve', () => {
+    const S = decode(JSON.stringify({ version: 1, state: { cr: 5, tracks: [] } }))!
+    expect(S.cr).toBe(5)
+    expect(S.heat).toBe(0)
+    expect(S.flags).toEqual({ K: false, looped: false })
+  })
+
+  it('passe par un stockage, et survit à un stockage cassé', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }
+    const S = jumpTo(2, 2)
+    saveGame(storage, S)
+    expect(store.has(SAVE_KEY)).toBe(true)
+    expect(loadGame(storage)).toEqual(S)
+    const broken = {
+      getItem: () => {
+        throw new Error('refusé')
+      },
+      setItem: () => {
+        throw new Error('plein')
+      },
+    }
+    expect(() => saveGame(broken, S)).not.toThrow()
+    expect(loadGame(broken)).toBeNull()
+  })
+})

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Boucles incrémentales</title>
+<meta name="claude:search" content="Prototype de jeu incrémental en français, jouable dans le navigateur. On joue quatre actions à la main, on les enregistre sur des pistes qui se répètent comme dans un séquenceur, puis on délègue à des agents peu fiables et on renonce à l'interface morceau par morceau. Grille de pas colorée sur fond pétrole. Idle game, clicker, dans l'esprit d'Universal Paperclips.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#081a1b);--ink:light-dark(#0d2628,#e9f4f2);--soft:light-dark(#4b6466,#9dbab8);--line:light-dark(#cfdcdb,#23403f);--f:0%;
+--rack:color-mix(in oklab,light-dark(#0b4f52,#0c3f42),#1c1c1c var(--f));--D:color-mix(in oklab,#ff7b5c,#9a9a9a var(--f));--F:color-mix(in oklab,#ffd449,#b5b5b5 var(--f));--J:color-mix(in oklab,#ffffff,#d8d8d8 var(--f));--K:color-mix(in oklab,#74cbff,#808080 var(--f))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,.big{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}h2{font-size:22px}p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--D);outline-offset:2px}
+.w{max-width:1240px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header .w{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:end;padding-block:18px 14px}
+header h1{font-size:20px;font-weight:700;flex:1 1 100%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#cr{font-size:clamp(40px,7vw,52px);font-weight:900}.unit{color:var(--soft)}
+#goal{flex:1 1 260px;font-size:15px}#goal i{display:block;height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}#goal b{display:block;height:100%;background:var(--ink);width:0}
+.ghost{background:none;border:1.5px solid var(--line);border-radius:22px;min-height:44px;padding:0 16px;font-size:15px;font-family:"Red Hat Text",sans-serif;font-weight:600}
+</style>
+<header id="top"><div class="w">
+<h1><span>Boucles</span><button class="ghost" id="snd" aria-pressed="false">Son coupé</button></h1>
+<div><div class="big" id="cr">0</div><div class="unit" id="rate">crédits</div></div>
+<div id="goal"><span id="goalT"></span><i><b id="goalB"></b></i></div>
+</div></header>
+
+<style>
+#rack{background:var(--rack);color:#fff;padding-block:18px 22px}
+#msg{min-height:3em;font-size:17px;max-width:68ch}
+#m{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 20px;margin-block:12px 16px;font-size:15px}
+#m strong{display:block;font:700 24px/1.15 "Red Hat Display",sans-serif}#m i{display:block;height:8px;border-radius:4px;background:#ffffff2e;margin-top:8px;overflow:hidden}#m i b{display:block;height:100%}
+#m .hot strong{color:var(--D)}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;margin-top:6px;align-items:center}
+.cells{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:clamp(2px,.5vw,6px)}
+.cell{height:44px;border:0;border-radius:6px;background:#ffffff1c;padding:0;display:grid;place-items:center;position:relative}
+.cell:nth-child(4n+1){background:#ffffff30}.cell.on{box-shadow:inset 0 0 0 2px #ffffffb0}
+.cell[data-k]{background:color-mix(in oklab,var(--c) 92%,transparent)}.cell.mono{background:color-mix(in oklab,var(--c) 48%,transparent)}
+.cell.dup{background:repeating-linear-gradient(135deg,var(--c) 0 3px,transparent 3px 8px)}.cell.on[data-k]{box-shadow:0 0 0 3px #fff}
+[data-k=D]{--c:var(--D)}[data-k=F]{--c:var(--F)}[data-k=J]{--c:var(--J)}[data-k=K]{--c:var(--K)}
+.g{width:min(62%,22px);aspect-ratio:1;display:block;fill:#0a2b2d;stroke:#0a2b2d}
+.mute .cell[data-k]{--c:#b9b9b9}.mute .cell .g{display:none}
+.rec{width:48px;height:44px;border-radius:22px;border:2px solid #ffffff80;background:none;color:#fff;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:5px}
+.rec::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--D)}.rec.arm{background:var(--D);color:#0a2b2d;border-color:var(--D)}.rec.arm::before{background:#0a2b2d;border-radius:2px}
+#acc .cells{height:18px;align-items:end}#acc span{font-size:13px;opacity:.85}#acc .cells b{display:block;background:#fff;border-radius:3px;height:2px;opacity:.35}#acc .cells b.x{opacity:1}
+#rules{font-size:15px;margin-top:10px;opacity:.92;max-width:80ch}
+#pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.pad{border:0;border-radius:14px;background:var(--c);color:#0a2b2d;min-height:104px;padding:12px;text-align:start;display:grid;grid-template-columns:1fr auto;align-content:space-between;box-shadow:0 6px 0 color-mix(in oklab,var(--c),#000 38%);transition:transform .06s,box-shadow .06s}
+.pad:active,.pad.hit{transform:translateY(5px);box-shadow:0 1px 0 color-mix(in oklab,var(--c),#000 38%)}
+.pad .g{width:30px}.pad kbd{font:700 15px "Red Hat Text",sans-serif;border:1.5px solid #0a2b2d66;border-radius:6px;width:28px;height:28px;display:grid;place-items:center}
+.pad span{font:700 18px/1.1 "Red Hat Display",sans-serif;grid-column:1/-1}.pad small{font-size:14px;grid-column:1/-1;min-height:1.4em;white-space:nowrap}
+#buyrec{width:100%;min-height:56px;border-radius:14px;border:2px dashed #ffffff80;background:none;color:#fff;font-weight:600}#buyrec.ok{background:#fff;color:#0a2b2d;border-color:#fff}
+.jam #m,.jam .cells,.jam #pads{opacity:.45}
+@media(max-width:560px){#m{grid-template-columns:repeat(2,minmax(0,1fr))}.pad{min-height:96px;padding:10px 8px}.pad span{font-size:14.5px}.pad small{font-size:13px}.pad kbd{display:none}.row{grid-template-columns:44px minmax(0,1fr);gap:6px}.rec{width:44px}}
+</style>
+<main>
+<section id="rack"><div class="w">
+<p id="msg" aria-live="polite"></p>
+<div id="m">
+<div>Brut<strong id="mB">0</strong></div><div>Pièces<strong id="mP">0</strong></div>
+<div>Prix<strong id="mD">1</strong><i><b id="mDb" style="background:var(--J)"></b></i></div>
+<div id="mHw">Rendement à chaud<strong id="mH">×1</strong><i><b id="mHb" style="background:var(--D)"></b></i></div>
+</div>
+<button id="buyrec"></button>
+<div id="tracks"></div>
+<div class="row" id="acc"><span>Accord</span><div class="cells"></div></div>
+<p id="rules"></p>
+<div id="pads"></div>
+</div></section>
+
+<style>
+#low{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px 40px;padding-block:28px}
+.list{display:grid;gap:8px;margin-top:12px}#shop,#give[hidden]+#agents{grid-column:1/-1}#shop .list{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}#agL{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));column-gap:40px}
+.buy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;text-align:start;background:none;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:60px;align-items:center;color:var(--soft)}
+.buy strong{color:var(--ink)}.buy small{grid-column:1;font-size:14.5px}.buy em{grid-column:2;grid-row:1/3;font:700 18px "Red Hat Display",sans-serif;text-align:end}
+.buy.maybe{border-color:var(--ink);border-style:dashed}.buy.ok{border-color:var(--ink);background:var(--ink);color:color-mix(in oklab,var(--bg),var(--ink) 18%)}.buy.ok strong,.buy.ok em{color:var(--bg)}
+.buy.pj{border-width:3px}
+.shut .buy{opacity:.4}
+.ag{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:15px}
+.ag i{display:block;height:14px;border-radius:7px;background:var(--line);position:relative;overflow:hidden}.ag i b{display:block;height:100%;background:var(--soft)}.ag i.v b{background:light-dark(#d8482a,#ff7b5c)}
+.ag small{font-size:13.5px;color:var(--soft)}.ag button{border:1.5px solid var(--line);background:none;border-radius:22px;min-height:44px;padding:0 12px;font-size:14px;font-weight:600}.ag button:disabled{opacity:.4}
+.facts{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:8px;color:var(--soft);font-size:15px}.facts b{color:var(--ink)}
+#auto{width:100%;height:44px;accent-color:light-dark(#d8482a,#ff7b5c)}
+@media(max-width:480px){.ag{grid-template-columns:minmax(0,1fr) auto auto}.ag>span{grid-column:1}.ag>div{grid-column:1/-1;grid-row:2}}
+#end{min-height:70vh;display:grid;place-content:center;justify-items:center;gap:20px;text-align:center;padding:40px 16px}
+#end button{font:900 clamp(32px,8vw,52px) "Red Hat Display",sans-serif;background:var(--ink);color:var(--bg);border:0;border-radius:20px;padding:22px 44px}
+details{border-top:1.5px solid var(--line);padding-block:16px 32px;color:var(--soft)}summary{cursor:pointer;min-height:44px;align-content:center;font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px 12px;color:var(--ink)}.ghost[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<div class="w" id="low">
+<section id="give"><h2>Renoncer</h2><p class="facts">Chaque renoncement est définitif et multiplie tous tes gains. Moins tu contrôles, plus la machine s’emballe.</p><div class="list" id="giveL"></div></section>
+<section id="agents"><h2>Agents</h2>
+<div class="facts"><span>Attention <b id="att"></b></span><span>Annoncé <b id="rep"></b></span><span>Constaté <b id="obs"></b></span></div>
+<label for="auto" class="facts"><span id="autoT"></span></label><input type="range" id="auto" min="0" max="100" step="5">
+<div class="list" id="agL"></div>
+<button class="ghost" id="dif" style="margin-top:12px"></button></section>
+<section id="shop"><h2>Améliorations</h2><div class="list" id="shopL"></div></section>
+</div>
+<section id="end" hidden></section>
+</main>
+<footer class="w"><details id="lab"><summary>Outils de prototype</summary>
+<p>Pour tester le rythme sans tout rejouer. La partie est gardée dans ce navigateur et s'arrête quand la page est fermée.</p>
+<div class="tools"><button class="ghost" data-sp="1">Vitesse ×1</button><button class="ghost" data-sp="4">×4</button><button class="ghost" data-sp="10">×10</button><button class="ghost" data-jump="2">Aller à l'acte 2</button><button class="ghost" data-jump="3">Aller à l'acte 3</button><button class="ghost" id="reset">Tout effacer</button></div>
+</details></footer>
+
+<script>
+{
+/*ENGINE*/
+// Tous les réglages d'équilibrage sont ici.
+const CFG={step:.5,accord:[1,1,1.5,2.2,3],mono:.5,heat:{D:4,F:5,J:3,K:0},cool:16,passive:.08,jam:5,
+ ext:2,fac:2,ven:4,price:1,sens:.04,rec:10,delegCost:4000,giveCost:600000,giveGrow:3.5,run:.0018,
+ attMax:4,attEvery:9,drift:.0035,noise:[.3,.18,.09,.04],lock:4};
+const ORDER=['D','F','J','K'];
+const UP={
+ piste:{n:'Piste de plus',d:'Une boucle de plus, qui partage les mêmes ressources.',b:40,g:7,max:3},
+ cell:{n:'Case de plus',d:'Une action de plus par piste.',b:14,g:1.75,max:8},
+ ext:{n:'Extraction',d:'Extraire rapporte ×1,4.',b:10,g:2,max:30},
+ fac:{n:'Façonnage',d:'Façonner traite ×1,4.',b:12,g:2,max:30},
+ ven:{n:'Vente',d:'Vendre écoule ×1,4, et le prix baisse moins vite.',b:15,g:2,max:30},
+ qual:{n:'Qualité',d:'Prix de base +30 %.',b:50,g:2.5,max:30},
+ cool:{n:'Isolation',d:'Chaque action chauffe 12 % de moins.',b:60,g:2.3,max:8},
+ tempo:{n:'Tempo',d:'Les boucles tournent 10 % plus vite.',b:200,g:3,max:6},
+ edit:{n:'Retouche',d:'Touche une case pour la changer sans réenregistrer.',b:250,g:1,max:1},
+ deleg:{n:'Déléguer',d:'Des agents copient ta machine. Tu ne verras plus les vrais chiffres.',b:CFG.delegCost,g:1,max:1,pj:1},
+ agent:{n:'Agent',d:'Reproduit ta machine ailleurs, tant qu’il reste appliqué.',b:3000,g:2.2,max:8,a:2},
+ sonde:{n:'Sonde',d:'Réduit l’erreur sur le coffre et sur les gains constatés.',b:6000,g:4,max:3,a:2},
+ soin:{n:'Attention',d:'+1 en réserve, et elle revient 15 % plus vite.',b:5000,g:2.6,max:6,a:2},
+ charte:{n:'Charte',d:'Les agents dérivent 20 % moins vite.',b:8000,g:2.8,max:5,a:2},
+ renon:{n:'Renoncer',d:'La machine n’a plus vraiment besoin de toi.',b:CFG.giveCost,g:1,max:1,a:2,pj:1}};
+const GIVE={
+ col:{n:'Les couleurs',d:'Les cases enregistrées deviennent toutes pareilles.',x:1.5},
+ heat:{n:'La jauge de chaleur',d:'La surchauffe existe toujours. Tu ne la vois plus venir.',x:2},
+ pads:{n:'Tes mains',d:'Plus aucune action manuelle.',x:2},
+ rec:{n:'L’enregistreur',d:'Les pistes restent telles quelles, pour toujours.',x:2.5},
+ num:{n:'Les chiffres',d:'Le coffre n’affiche plus rien.',x:2.5},
+ shop:{n:'Les améliorations',d:'La liste disparaît.',x:3},
+ rep:{n:'Les agents',d:'Ils continuent sans toi, et dérivent sans toi.',x:4}};
+const NAMES=['Nora','Ilias','Maud','Sacha','Inès','Basile','Lou','Anton'];
+const fresh=()=>({v:1,t:0,step:0,acc:0,brut:0,pieces:0,cr:0,total:0,heat:0,jam:0,dem:1,tracks:[],ups:{},seen:{},act:1,agents:[],att:CFG.attMax,auto:30,bp:0,nz:0,nzT:0,gave:[],loops:0,own:0,hist:[],rate:0,flags:{},rec:null,lock:0,over:0,jams:0,hands:0});
+const lv=(S,k)=>S.ups[k]||0;
+const cost=(S,k)=>k==='rec'?CFG.rec:Math.round(UP[k].b*Math.pow(UP[k].g,lv(S,k)));
+const cap=S=>4+lv(S,'cell');
+const stepDur=S=>CFG.step*Math.pow(.9,lv(S,'tempo'));
+const boost=S=>S.gave.reduce((a,k)=>a*GIVE[k].x,S.run||1);
+const price=S=>CFG.price*Math.pow(1.3,lv(S,'qual'));
+const err=S=>S.act<2?0:CFG.noise[lv(S,'sonde')];
+const shown=S=>S.cr*(1+S.nz*err(S));
+const analyse=tr=>{ // accords par colonne, doublons, répétitions
+ const col=[],cells=tr.map(()=>Array(16).fill(null));
+ for(let s=0;s<16;s++){const set=new Set();tr.forEach((t,i)=>{const k=t[s];if(!k)return;cells[i][s]={dup:set.has(k),mono:false};set.add(k)});col[s]=[...set]}
+ tr.forEach((t,i)=>{const p=[];t.forEach((k,s)=>k&&p.push(s));if(p.length>1)p.forEach((s,j)=>{const q=p[(j-1+p.length)%p.length];cells[i][s].mono=t[q]===t[s]})});
+ return{col,cells}};
+let ev=[];const emit=(...a)=>{if(ev.length<200)ev.push(a)};
+function fire(S,k,mult,src){
+ const hm=1+S.heat/100;let out=0;
+ if(k==='D'){out=CFG.ext*Math.pow(1.4,lv(S,'ext'))*mult*hm;S.brut+=out}
+ if(k==='F'){out=Math.min(S.brut,CFG.fac*Math.pow(1.4,lv(S,'fac'))*mult*hm);S.brut-=out;S.pieces+=out}
+ if(k==='J'){const n=Math.min(S.pieces,CFG.ven*Math.pow(1.4,lv(S,'ven'))),q=CFG.sens/Math.pow(1.4,lv(S,'ven'));
+  const g=price(S)*mult*S.dem*(1-Math.exp(-q*n))/q;S.pieces-=n;S.dem*=Math.exp(-q*n);if(src==='t')S.own+=g;out=g*boost(S);gain(S,out)}
+ if(k==='K'){out=Math.min(S.heat,CFG.cool*mult);S.heat-=out}
+ S.heat+=CFG.heat[k]*Math.pow(.88,lv(S,'cool'));
+ if(S.heat>=100&&!S.jam){S.heat=100;S.jam=CFG.jam;S.jams++;emit('jam')}
+ emit('fire',k,out,mult,src)}
+function gain(S,x){S.cr+=x;S.total+=x;S.inc=(S.inc||0)+x}
+function doStep(S){
+ S.step=(S.step+1)%16;
+ if(S.step===0&&S.tracks.length){S.loops++;S.hist.push(S.own/(16*stepDur(S)));if(S.hist.length>3)S.hist.shift();S.own=0}
+ if(S.rec&&S.rec.left!=null&&--S.rec.left<=0)endRec(S);
+ if(!S.jam){const tr=S.tracks.map((t,i)=>S.rec&&S.rec.i===i?Array(16).fill(null):t),A=analyse(tr),m=CFG.accord[A.col[S.step].length];
+  const todo=[];tr.forEach((t,i)=>{if(t[S.step])todo.push([t[S.step],A.cells[i][S.step]])});
+  todo.sort((a,b)=>ORDER.indexOf(a[0])-ORDER.indexOf(b[0]));
+  for(const[k,c]of todo){if(S.jam)break;if(c.dup)S.heat=Math.min(99,S.heat+CFG.heat[k]*Math.pow(.88,lv(S,'cool')));else fire(S,k,m*(c.mono?CFG.mono:1),'t')}}
+ emit('step')}
+function tick(S,dt){
+ if(S.over)return;
+ S.t+=dt;S.heat*=Math.exp(-CFG.passive*dt);S.dem+=(1-S.dem)*(1-Math.exp(-dt/9));S.lock=Math.max(0,S.lock-dt);
+ if(S.jam){S.jam=Math.max(0,S.jam-dt);S.heat=Math.min(S.heat,35+65*S.jam/CFG.jam);if(!S.jam)emit('unjam')}
+ S.acc+=dt;while(S.acc>=stepDur(S)){S.acc-=stepDur(S);doStep(S)}
+ if(S.act>=2){
+  S.att=Math.min(CFG.attMax+lv(S,'soin'),S.att+dt/(CFG.attEvery*Math.pow(.85,lv(S,'soin'))));
+  const a=S.auto/100,dr=CFG.drift*(.4+2.6*a*a)*Math.pow(.8,lv(S,'charte'));
+  for(const g of S.agents){g.e=Math.max(.15,g.e-dr*g.sp*dt);g.kn=Math.max(0,g.kn-dt);gain(S,S.bp*g.e*(1+a)*boost(S)*dt)}
+  S.nzT-=dt;if(S.nzT<=0){S.nzT=6;S.nzG=Math.random()*2-1}S.nz+=((S.nzG||0)-S.nz)*Math.min(1,dt/4)}
+
+ if(S.act===3)S.run=(S.run||1)*Math.exp(CFG.run*S.gave.length*dt);
+ S.rate+=((S.inc||0)/dt-S.rate)*Math.min(1,dt/8);S.inc=0}
+const near=S=>Math.round(S.step+S.acc/stepDur(S))%16;
+function press(S,k){
+ if(S.jam||S.over||S.gave.includes('pads')||(k==='K'&&!S.flags.K))return false;
+ const q=near(S),set=new Set(analyse(S.tracks).col[q]||[]);set.add(k);S.hands++;
+ const R=S.rec;if(R){if(R.left==null)R.left=16;if(!R.c[q]){R.c[q]=k;if(R.c.filter(Boolean).length>=cap(S))endRec(S)}}
+ fire(S,k,CFG.accord[set.size],'h');return true}
+function arm(S,i){if(S.gave.includes('rec'))return;if(S.rec){const same=S.rec.i===i;S.rec=null;if(same){emit('cancel');return}}S.rec={i,left:null,c:Array(16).fill(null)};emit('arm',i)}
+function endRec(S){const R=S.rec;S.rec=null;if(!R.c.some(Boolean))return;S.tracks[R.i]=R.c;S.flags.looped=1;emit('rec',R.i)}
+function cycle(S,i,s){if(!lv(S,'edit')||S.gave.includes('rec')||S.rec)return;const t=S.tracks[i],seq=[null,'D','F','J','K'].filter(k=>k!=='K'||S.flags.K);let n=seq[(seq.indexOf(t[s])+1)%seq.length];
+ if(!t[s]&&t.filter(Boolean).length>=cap(S)){emit('full');return}t[s]=n;emit('edit')}
+const bpNow=S=>S.hist.length?S.hist.reduce((a,b)=>a+b,0)/S.hist.length:0;
+function avail(S,k){
+ if(k==='rec')return!S.tracks.length;
+ const u=UP[k];if(lv(S,k)>=u.max||S.act<(u.a||1))return false;
+ if(k!=='ext'&&k!=='fac'&&k!=='ven'&&!S.tracks.length)return false;
+ if(k==='deleg'&&S.tracks.length<3)return false;if(k==='renon'&&S.agents.length<3)return false;return true}
+function buy(S,k){
+ if(!avail(S,k)||S.lock)return false;const c=cost(S,k);
+ if(k==='agent'&&!(S.bp>0)){S.bp=bpNow(S);if(!(S.bp>0)){emit('nobp');return false}}
+ if(S.cr<c){if(S.act>1){S.lock=CFG.lock;emit('refus')}return false}
+ S.cr-=c;
+ if(k==='rec')S.tracks.push(Array(16).fill(null));
+ else{S.ups[k]=lv(S,k)+1;
+  if(k==='piste')S.tracks.push(Array(16).fill(null));
+  if(k==='deleg'){S.act=2;S.bp=bpNow(S)}
+  if(k==='renon')S.act=3;
+  if(k==='agent')S.agents.push({n:NAMES[S.agents.length],e:1,sp:.6+Math.random()*.9,lie:[.9,0,.6,-.4,1,.3,.8,.1][S.agents.length],kn:0})}
+ emit('buy',k);return true}
+const giveCost=S=>CFG.giveCost*1.6*Math.pow(CFG.giveGrow,S.gave.length);
+function giveUp(S,k){if(S.act<3||S.gave.includes(k)||S.lock)return false;if(S.cr<giveCost(S)){S.lock=CFG.lock;emit('refus');return false}
+ S.cr-=giveCost(S);S.gave.push(k);if(k==='rec'||k==='pads')S.rec=null;emit('give',k);return true}
+const said=g=>Math.max(.05,Math.min(1,g.e+(1-g.e)*g.lie));
+function check(S,i){if(S.att<1)return;S.att--;S.agents[i].kn=12;emit('check',i)}
+function fix(S,i){if(S.att<2)return;S.att-=2;const g=S.agents[i],was=g.e;g.e=1;g.kn=4;emit('fix',i,was)}
+function spread(S){if(S.att<2||S.act<2)return;S.att-=2;S.bp=bpNow(S);emit('spread')}
+const canon=(n,c)=>Array.from({length:n},(_,i)=>{const t=Array(16).fill(null);for(let j=0;j<c;j++)t[Math.floor(j*16/c)]=ORDER[(j+i)%4];return t});
+function jump(a){const S=fresh();Object.assign(S.ups,{piste:3,cell:4,ext:6,fac:6,ven:6,qual:4,cool:3,tempo:2,edit:1,deleg:1});S.flags={K:1,looped:1,acc:1};S.tracks=canon(4,8);S.act=2;S.cr=6000;S.total=20000;
+ for(let i=0;i<1200;i++)tick(S,.05);S.bp=bpNow(S);
+ if(a===3){Object.assign(S.ups,{ext:13,fac:13,ven:13,qual:8,tempo:4,cool:5,sonde:1,soin:2,charte:2,renon:1});S.hist=[];for(let i=0;i<1200;i++)tick(S,.05);S.bp=bpNow(S);S.cr=1e9;for(let i=0;i<6;i++)buy(S,'agent');S.act=3;S.cr=700000}
+ ev=[];return S}
+/*END*/
+
+const $=q=>document.querySelector(q),E=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
+const G={D:'<path d="M2 9h20a10 10 0 0 1-20 0z"/>',F:'<path d="M12 1l11 11-11 11L1 12z"/>',J:'<circle cx="12" cy="12" r="8" fill="none" stroke-width="5"/>',K:'<path d="M2 5h20v5H2zM2 14h20v5H2z"/>'};
+const gl=k=>`<svg class="g" viewBox="0 0 24 24" stroke-width="0" aria-hidden="true">${G[k]}</svg>`;
+const N={D:'Extraire',F:'Façonner',J:'Vendre',K:'Refroidir'};
+const fmt=x=>{x=Math.max(0,x);for(const[d,u]of[[1e12,' B'],[1e9,' Md'],[1e6,' M'],[1e4,' k']])if(x>=d){const v=x/(u===' k'?1e3:d);return v.toLocaleString('fr',{maximumFractionDigits:v<100?1:0})+u}return x.toLocaleString('fr',{maximumFractionDigits:x<10?1:0})};
+const pct=x=>Math.round(x*100)+' %';
+let S,speed=1,sound=false,ac=null,sig='',last=performance.now(),askReset=0,ending=0;
+const say=t=>E('#msg',t);
+const gone=k=>S.gave.includes(k);
+
+$('#pads').innerHTML=ORDER.map(k=>`<button class="pad" data-k="${k}" id="pad${k}">${gl(k)}<kbd>${k}</kbd><span>${N[k]}</span><small id="o${k}"></small></button>`).join('');
+$('#acc .cells').innerHTML='<b></b>'.repeat(16);
+
+function blip(k,m){if(!sound||!ac)return;const f={D:130.8,F:196,J:311.1,K:466.2}[k],o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=k==='D'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.22+.08*m);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.6)}
+
+function hint(){
+ if(!S.hands&&!S.tracks.length)return say('Extrais du brut, façonne-le en pièces, puis vends-les. Clique sur les touches ci-dessous ou utilise D, F et J.');
+ if(S.tracks.length&&!S.flags.looped&&!S.rec)return say('Appuie sur le bouton ● de la piste (ou R), puis joue. Tes 16 prochains temps se répéteront tout seuls.')}
+function events(){
+ const q=ev;ev=[];
+ for(const[e,a,b,c,d]of q){
+  if(e==='fire'){const p=$('#pad'+a);p.classList.remove('hit');if(q.length<40){if(d==='t'){p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),110)}blip(a,c)}
+   E('#o'+a,b<.05?'à vide':(a==='K'?'−':'+')+(a==='J'&&gone('num')?'…':fmt(b))+(c>1?' (×'+c.toLocaleString('fr')+')':''))}
+  if(e==='jam')say('Surchauffe : tout s’arrête cinq secondes. La chaleur augmente le rendement, mais il ne faut pas toucher 100.');
+  if(e==='unjam'&&!S.flags.K){S.flags.K=1;say('Nouvelle action : Refroidir (K). Elle fait baisser la chaleur, et elle s’enregistre comme les autres.')}
+  if(e==='arm')say('Piste '+(a+1)+' prête. L’enregistrement part à ta première action. Maximum : '+cap(S)+' actions.');
+  if(e==='cancel')say('Enregistrement annulé, la piste n’a pas changé.');
+  if(e==='rec')say('Piste '+(a+1)+' enregistrée. Elle tourne sans toi. Tu peux toujours jouer par-dessus, ou la refaire.');
+  if(e==='full')say('Cette piste est pleine ('+cap(S)+' actions). Vide une case ou achète « Case de plus ».');
+  if(e==='nobp')say('Les agents copient ta machine, et elle ne gagne rien pour l’instant. Laisse tourner une boucle qui vend.');
+  if(e==='refus')say('Paiement refusé : il y avait moins que ce que tu croyais. La caisse ferme quelques secondes.');
+  if(e==='check')say(S.agents[a].n+' tourne en réalité à '+pct(S.agents[a].e)+'.');
+  if(e==='fix')say(S.agents[a].n+(b>.8?' tournait déjà à '+pct(b)+'. Attention gâchée.':' était tombé à '+pct(b)+'. Retour à 100 %.'));
+  if(e==='spread')say('Tous les agents copient maintenant ta machine actuelle.');
+  if(e==='buy'){
+   if(a==='rec')hint();
+   if(a==='piste'){S.flags.acc=1;say(S.tracks.length===2?'Deux pistes. Essaie de placer des actions différentes sur le même temps : c’est un accord, et il multiplie.':'Piste '+S.tracks.length+' ajoutée.')}
+   if(a==='edit')say('Touche une case d’une piste pour faire défiler les actions.');
+   if(a==='deleg')say('Tu délègues. À partir d’ici, le coffre est une estimation et les agents racontent ce qu’ils veulent. Engage le premier.');
+   if(a==='renon')say('Il ne te reste qu’à lâcher prise. L’ordre compte : choisis ce dont tu peux te passer en premier.');
+  }
+  if(e==='give'){
+   say(S.gave.length<7?GIVE[a].n+' : c’est fini. Gains ×'+GIVE[a].x.toLocaleString('fr')+'.':'')}
+ }}
+
+function build(){ // ne reconstruit que si la structure change
+ const A=analyse(S.tracks),R=S.rec;
+ $('#tracks').innerHTML=S.tracks.map((t,i)=>{const r=R&&R.i===i,row=r?R.c:t;return`<div class="row${gone('col')?' mute':''}"><button class="rec${r?' arm':''}" data-r="${i}" ${gone('rec')?'style="visibility:hidden"':''} aria-label="${r?'Annuler':'Enregistrer'} la piste ${i+1}">${i+1}</button><div class="cells">${row.map((k,s)=>{const c=!r&&A.cells[i][s];return`<button class="cell${c&&c.dup?' dup':c&&c.mono?' mono':''}" data-c="${i},${s}" ${k?`data-k="${k}"`:''} ${lv(S,'edit')&&!gone('rec')?'':'disabled'} aria-label="Piste ${i+1}, temps ${s+1} : ${k&&!gone('col')?N[k]:k?'action':'vide'}">${k?gl(k):''}</button>`}).join('')}</div></div>`}).join('');
+ [...$('#acc .cells').children].forEach((b,s)=>{const n=A.col[s].length;b.className=n>1?'x':'';b.style.height=[2,2,7,12,18][n]+'px'});
+ $('#acc').hidden=S.tracks.length<2;
+ E('#rules',S.tracks.length<1||gone('rec')?'':(S.tracks.length>1?'Différentes sur le même temps : accord, ×1,5 à ×3. Identiques sur le même temps (hachuré) : une seule compte. ':'')+'La même deux fois de suite sur une piste (pâle) : moitié moins.');
+ const btn=(k,u,c)=>`<button class="buy${u.pj?' pj':''}" data-b="${k}"><strong>${u.n}${!GIVE[k]&&u.max>1&&lv(S,k)?' '+(k==='piste'?'':lv(S,k)):''}</strong><small>${u.d}${GIVE[k]?' Gains ×'+u.x.toLocaleString('fr')+'.':''}</small><em>${fmt(c)}</em></button>`;
+ const ks=Object.keys(UP).filter(k=>S.seen[k]&&avail(S,k)).sort((a,b)=>(UP[b].pj||0)-(UP[a].pj||0));
+ $('#shopL').innerHTML=ks.map(k=>btn(k,UP[k],cost(S,k))).join('')||'<p class="facts">Les améliorations apparaîtront ici avec tes premiers crédits.</p>';
+ $('#giveL').innerHTML=S.act<3?'':Object.keys(GIVE).filter(k=>!gone(k)).map(k=>btn('g:'+k,GIVE[k],giveCost(S))).join('');
+ $('#agL').innerHTML=S.agents.map((g,i)=>`<div class="ag"><span>${g.n}</span><div><i><b></b></i><small></small></div><button data-v="${i}">Vérifier 1</button><button data-f="${i}">Recadrer 2</button></div>`).join('');
+ const last=S.gave.length===7;
+ $('#give').hidden=S.act<3||last;$('#agents').hidden=S.act<2||gone('rep');$('#shop').hidden=gone('shop');$('#pads').hidden=gone('pads');$('#mHw').hidden=gone('heat');$('#padK').hidden=!S.flags.K;
+ $('#pads').style.gridTemplateColumns=`repeat(${S.flags.K?4:3},minmax(0,1fr))`;
+ $('#buyrec').hidden=!!S.tracks.length;$('#m').hidden=last;$('#msg').hidden=last;$('#goal').hidden=last;$('#low').hidden=last;$('#top').hidden=last;$('#end').hidden=!last;$('#rack').hidden=!!S.over;
+ document.documentElement.style.setProperty('--f',Math.round(S.gave.length/7*100)+'%');
+ if(last)$('#end').innerHTML=S.over?`<div class="big" style="font-size:clamp(34px,8vw,52px)">Silence.</div><p>${S.loops.toLocaleString('fr')} boucles, ${S.hands.toLocaleString('fr')} gestes à la main, ${S.jams} surchauffe${S.jams>1?'s':''}, ${Math.max(1,Math.round(S.t/60))} minutes de jeu.</p><button id="again" style="font-size:20px;padding:14px 28px">Recommencer</button>`:'<p>Tout tourne. Il reste un bouton.</p><button id="stop">Arrêter</button>';
+ $('#auto').value=S.auto}
+
+function draw(){
+ for(const k in UP)if(!S.seen[k]&&avail(S,k)&&shown(S)>=cost(S,k)*(UP[k].pj?.25:.5))S.seen[k]=1;
+ if(S.tracks.length>1&&S.act>1)S.seen.agent=1;
+ const s2=JSON.stringify([S.tracks,S.rec&&[S.rec.i,S.rec.c],S.ups,Object.keys(S.seen).length,S.gave,S.agents.length,S.act,S.flags,S.over]);
+ if(s2!==sig){sig=s2;build()}
+ if(S.over)return;
+ const e=err(S),v=shown(S);
+ E('#cr',gone('num')?'…':(e?'≈ ':'')+fmt(Math.floor(v*10)/10));
+ E('#rate',gone('num')?'crédits':`crédits${e?' à ± '+pct(e):''}, ${fmt(S.act<2?S.rate:S.rate*(1-S.nz*e))} par seconde`);
+ const gk=S.act===1?'deleg':S.act===2?'renon':'col',gc=S.act===3?giveCost(S):cost(S,gk);
+ const first=!S.tracks.length;
+ E('#goalT',first?'Prochaine étape : l’enregistreur':S.act===1?(S.tracks.length<3?'Objectif : déléguer, '+fmt(gc)+' crédits et 3 pistes':'Objectif : déléguer, '+fmt(gc)+' crédits'):S.act===2?(S.agents.length<3?'Objectif : renoncer, '+fmt(gc)+' crédits et 3 agents':'Objectif : renoncer, '+fmt(gc)+' crédits'):'Encore '+(7-S.gave.length)+' renoncement'+(S.gave.length<6?'s':'')+', le prochain à '+fmt(gc));
+ $('#goalB').style.width=gone('num')?'0':Math.min(100,v/(first?CFG.rec:gc)*100)+'%';
+ E('#mB',fmt(S.brut));E('#mP',fmt(S.pieces));E('#mD',(price(S)*S.dem).toLocaleString('fr',{minimumFractionDigits:2,maximumFractionDigits:2}));$('#mDb').style.width=S.dem*100+'%';
+ E('#mH',S.jam?'Surchauffe':'×'+(1+S.heat/100).toLocaleString('fr',{minimumFractionDigits:1,maximumFractionDigits:1}));$('#mHb').style.width=S.heat+'%';$('#mHw').className=S.heat>80?'hot':'';
+ $('#rack').classList.toggle('jam',!!S.jam&&!gone('heat'));
+ if(first){const b=$('#buyrec'),ok=S.cr>=CFG.rec;b.className=ok?'ok':'';E('#buyrec',ok?'Installer l’enregistreur, 10 crédits':'Enregistreur, 10 crédits')}
+ const on=S.step;document.querySelectorAll('#tracks .cells').forEach(r=>{[...r.children].forEach((c,i)=>c.classList.toggle('on',i===on))});
+ $('#low').classList.toggle('shut',S.lock>0);
+ document.querySelectorAll('.buy').forEach(b=>{const k=b.dataset.b,c=k[1]===':'?gc:cost(S,k),st=gone('num')?'maybe':v/(1+e)>=c?'ok':e&&v/(1-e)>=c?'maybe':'';b.classList.toggle('ok',st==='ok');b.classList.toggle('maybe',st==='maybe')});
+ if(S.act>1&&!gone('rep')){
+  const a=S.auto/100,u=S.bp*(1+a)*boost(S);
+  E('#att',Math.floor(S.att)+' sur '+(CFG.attMax+lv(S,'soin')));E('#rep',fmt(S.agents.reduce((x,g)=>x+said(g),0)*u)+' /s');E('#obs','≈ '+fmt(S.agents.reduce((x,g)=>x+g.e,0)*u*(1+S.nz*e))+' /s');
+  E('#autoT','Autonomie '+S.auto+' % : gains ×'+(1+a).toLocaleString('fr')+', dérive ×'+((.4+2.6*a*a)/.4).toLocaleString('fr',{maximumFractionDigits:1}));
+  const now=bpNow(S);E('#dif','Diffuser ma machine actuelle (2) : '+fmt(S.bp)+' → '+fmt(now)+' /s');$('#dif').disabled=S.att<2;
+  [...$('#agL').children].forEach((r,i)=>{const g=S.agents[i],k=g.kn>0,x=k?g.e:said(g);r.querySelector('i').className=k?'v':'';r.querySelector('b').style.width=x*100+'%';const t=(k?'Vérifié : ':'Annonce : ')+pct(x),sm=r.querySelector('small');if(sm.textContent!==t)sm.textContent=t;r.querySelector('[data-v]').disabled=S.att<1;r.querySelector('[data-f]').disabled=S.att<2})}
+}
+const play=k=>{if(press(S,k)&&!S.flags.t1&&S.cr>=CFG.rec&&!S.tracks.length){S.flags.t1=1;say('Tu as de quoi installer l’enregistreur.')}};
+$('#pads').addEventListener('pointerdown',e=>{const p=e.target.closest('.pad');if(p&&e.button===0)play(p.dataset.k)});
+$('#pads').addEventListener('click',e=>{const p=e.target.closest('.pad');if(p&&e.detail===0)play(p.dataset.k)});
+const armNext=()=>{if(!S.tracks.length)return;const i=S.rec?S.rec.i:Math.max(0,S.tracks.findIndex(t=>!t.some(Boolean)));arm(S,i)};
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toUpperCase();if(N[k]){play(k);const p=$('#pad'+k);p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),90)}else if(k==='R')armNext()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.r)arm(S,+d.r);else if(d.c){const[i,s]=d.c.split(',');cycle(S,+i,+s)}
+ else if(d.b){if(d.b[1]===':')giveUp(S,d.b.slice(2));else buy(S,d.b)}
+ else if(d.v)check(S,+d.v);else if(d.f)fix(S,+d.f);
+ else if(b.id==='buyrec')buy(S,'rec');else if(b.id==='dif')spread(S);
+ else if(d.sp){speed=+d.sp;marks()}
+ else if(d.jump){S=jump(+d.jump);say(d.jump==='2'?'Acte 2 : engage des agents, surveille ceux qui enjolivent.':'Acte 3 : choisis ce que tu abandonnes en premier.');scrollTo(0,0);save()}
+ else if(b.id==='reset'){if(askReset){S=fresh();askReset=0;b.textContent='Tout effacer';hint();scrollTo(0,0);save()}else{askReset=1;b.textContent='Confirmer l’effacement';setTimeout(()=>{askReset=0;b.textContent='Tout effacer'},4000)}}
+ else if(b.id==='again'){S=fresh();hint();save()}
+ else if(b.id==='stop'&&!ending){ending=1;b.disabled=true;const off=()=>{const i=S.tracks.findLastIndex(t=>t.some(Boolean));if(i<0){S.over=1;ending=0;save();return}S.tracks[i]=Array(16).fill(null);setTimeout(off,900)};off()}
+ else if(b.id==='snd'){sound=!sound;if(sound){ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}b.textContent=sound?'Son actif':'Son coupé';b.setAttribute('aria-pressed',sound)}
+});
+$('#auto').addEventListener('input',e=>{S.auto=+e.target.value});
+const marks=()=>document.querySelectorAll('[data-sp]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sp===speed));
+const save=()=>{try{localStorage.setItem('boucles-v1',JSON.stringify(S))}catch{}};
+function advance(){const n=performance.now();let dt=Math.min(1800,(n-last)/1000)*speed;last=n;while(dt>0){const d=Math.min(.05,dt);tick(S,d);dt-=d}events();draw()}
+function loop(){advance();requestAnimationFrame(loop)}
+function start(data){let d=data&&data.v?data:null;if(!d)try{d=JSON.parse(localStorage.getItem('boucles-v1'))}catch{}
+ S=d&&d.v===1?Object.assign(fresh(),d):fresh();last=performance.now();marks();
+ if(S.hands||S.act>1)say('Partie reprise.');hint();loop();setInterval(()=>{if(document.hidden)advance()},1000);setInterval(save,5000);document.addEventListener('visibilitychange',()=>document.hidden&&save())}
+window.claude?.hot?.snapshot?.(()=>S);
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
