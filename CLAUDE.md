@@ -4,6 +4,7 @@ Jeu incrémental en français, jouable dans le navigateur. On enregistre ses ges
 
 - Règles du jeu et intentions : `docs/conception.md`. À lire avant de toucher au moteur.
 - Défauts connus et décisions en attente : `docs/a-revoir.md`.
+- Prochaines étapes : `TODO.md`.
 - `prototype/` est la référence jouable. On s'y compare, on ne le modifie pas et on ne copie pas sa structure.
 
 ## Pile
