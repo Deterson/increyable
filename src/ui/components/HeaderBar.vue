@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { GIVE_KEYS, err, gone, nextGoal, shown } from '../../engine/index.ts'
+import { err, gone, nextGoal, shown } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { fmt, pct } from '../format.ts'
-import { GOAL_NAMES } from '../text.ts'
+import { goalText } from '../text.ts'
 
 const game = useGame()
 const S = game.state
@@ -15,18 +15,16 @@ const credits = computed(() => {
 
 const rate = computed(() => {
   const s = S.value
-  if (gone(s, 'num')) return ''
+  if (gone(s, 'num')) return 'crédits'
   const e = err(s)
   const r = s.act < 2 ? s.rate : s.rate * (1 - s.nz * e)
-  return (e ? `± ${pct(e)} · ` : '') + fmt(r) + ' /s'
+  return `crédits${e ? ' à ± ' + pct(e) : ''}, ${fmt(r)} par seconde`
 })
 
 const goal = computed(() => {
   const s = S.value
-  const g = nextGoal(s)
-  const label = g.kind === 'give' ? `Renoncement ${s.gave.length + 1}/${GIVE_KEYS.length}` : GOAL_NAMES[g.kind]
-  const width = gone(s, 'num') ? 0 : Math.min(100, (shown(s) / g.cost) * 100)
-  return { label, cost: fmt(g.cost), width }
+  const width = gone(s, 'num') ? 0 : Math.min(100, (shown(s) / nextGoal(s).cost) * 100)
+  return { text: goalText(s), width }
 })
 </script>
 
@@ -44,7 +42,7 @@ const goal = computed(() => {
         <div class="unit">{{ rate }}</div>
       </div>
       <div class="goal">
-        <span>{{ goal.label }} · {{ goal.cost }}</span>
+        <span>{{ goal.text }}</span>
         <i><b :style="{ width: goal.width + '%' }"></b></i>
       </div>
     </div>

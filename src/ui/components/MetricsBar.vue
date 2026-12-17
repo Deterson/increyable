@@ -29,7 +29,7 @@ const heat = computed(() =>
       <i><b :style="{ width: S.dem * 100 + '%', background: 'var(--J)' }"></b></i>
     </div>
     <div v-if="!gone(S, 'heat')" :class="{ hot: S.heat > 80 }">
-      Chaleur<strong>{{ heat }}</strong>
+      Rendement à chaud<strong>{{ heat }}</strong>
       <i><b :style="{ width: S.heat + '%', background: 'var(--D)' }"></b></i>
     </div>
   </div>

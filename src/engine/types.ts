@@ -106,6 +106,7 @@ export type GameEvent =
   | { type: 'step' }
   | { type: 'jam' }
   | { type: 'unjam' }
+  | { type: 'unlock'; action: Action }
   | { type: 'arm'; track: number }
   | { type: 'cancel' }
   | { type: 'recorded'; track: number }

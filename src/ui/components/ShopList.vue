@@ -4,7 +4,7 @@ import { UPGRADES, avail, canAfford, cost, lv } from '../../engine/index.ts'
 import type { UpgradeKey } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { fmt } from '../format.ts'
-import { UPGRADE_NAMES } from '../text.ts'
+import { SHOP_EMPTY, UPGRADE_DESCRIPTIONS, UPGRADE_NAMES } from '../text.ts'
 
 const game = useGame()
 const S = game.state
@@ -21,6 +21,7 @@ const items = computed(() => {
       return {
         k,
         name: UPGRADE_NAMES[k] + (level > 0 && k !== 'piste' ? ` ${level}` : ''),
+        text: UPGRADE_DESCRIPTIONS[k],
         cost: fmt(c),
         pivot: !!UPGRADES[k].pivot,
         state: canAfford(s, c),
@@ -30,7 +31,7 @@ const items = computed(() => {
 </script>
 
 <template>
-  <section v-if="items.length" class="shop wide">
+  <section class="shop wide">
     <h2>Améliorations</h2>
     <div class="list">
       <button
@@ -41,8 +42,10 @@ const items = computed(() => {
         @click="game.buy(it.k)"
       >
         <strong>{{ it.name }}</strong>
+        <small>{{ it.text }}</small>
         <em>{{ it.cost }}</em>
       </button>
+      <p v-if="!items.length" class="facts">{{ SHOP_EMPTY }}</p>
     </div>
   </section>
 </template>

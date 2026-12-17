@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { GIVE_BOOST, GIVE_KEYS, canAfford, giveCost, gone } from '../../engine/index.ts'
+import { GIVE_KEYS, canAfford, giveCost, gone } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
-import { fmt, times } from '../format.ts'
-import { GIVE_NAMES } from '../text.ts'
+import { fmt } from '../format.ts'
+import { GIVE_INTRO, GIVE_NAMES, giveText } from '../text.ts'
 
 const game = useGame()
 const S = game.state
@@ -15,7 +15,7 @@ const items = computed(() => {
   return GIVE_KEYS.filter((k) => !gone(s, k)).map((k) => ({
     k,
     name: GIVE_NAMES[k],
-    boost: times(GIVE_BOOST[k]),
+    text: giveText(k),
     cost: fmt(c),
     state,
   }))
@@ -25,6 +25,7 @@ const items = computed(() => {
 <template>
   <section>
     <h2>Renoncer</h2>
+    <p class="facts">{{ GIVE_INTRO }}</p>
     <div class="list">
       <button
         v-for="it in items"
@@ -34,7 +35,7 @@ const items = computed(() => {
         @click="game.renounce(it.k)"
       >
         <strong>{{ it.name }}</strong>
-        <small>{{ it.boost }}</small>
+        <small>{{ it.text }}</small>
         <em>{{ it.cost }}</em>
       </button>
     </div>

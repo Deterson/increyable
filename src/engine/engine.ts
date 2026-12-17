@@ -133,8 +133,11 @@ export function tick(S: GameState, dt: number): GameEvent[] {
     S.heat = Math.min(S.heat, CFG.jamFloor + ((CFG.heatMax - CFG.jamFloor) * S.jam) / CFG.jam)
     if (!S.jam) {
       // Refroidir se débloque à la fin de la première surchauffe.
-      S.flags.K = true
       ev.push({ type: 'unjam' })
+      if (!S.flags.K) {
+        S.flags.K = true
+        ev.push({ type: 'unlock', action: 'K' })
+      }
     }
   }
   S.acc += dt

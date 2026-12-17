@@ -223,8 +223,19 @@ describe('chaleur', () => {
     expect(S.flags.K).toBe(false)
     tick(S, CFG.jam / 2)
     expect(S.flags.K).toBe(false)
-    tick(S, CFG.jam)
+    const ev = tick(S, CFG.jam)
     expect(S.flags.K).toBe(true)
+    expect(ev).toContainEqual({ type: 'unlock', action: 'K' })
+  })
+
+  it('n’annonce le déblocage de Refroidir qu’une fois', () => {
+    const S = fresh(1)
+    S.heat = 97
+    press(S, 'D')
+    tick(S, CFG.jam + 1)
+    S.heat = 97
+    press(S, 'D')
+    expect(tick(S, CFG.jam + 1).some((e) => e.type === 'unlock')).toBe(false)
   })
 
   it('Isolation réduit la chaleur de chaque action', () => {

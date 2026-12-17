@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { analyse, gone, lv } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
-import { ACTION_NAMES } from '../text.ts'
+import { ACTION_NAMES, rulesText } from '../text.ts'
 import ActionGlyph from './ActionGlyph.vue'
 
 const game = useGame()
@@ -23,6 +23,8 @@ const rows = computed(() => {
     return { i, rec, cells }
   })
 })
+
+const rules = computed(() => rulesText(S.value))
 
 const accord = computed(() => analyse(S.value.tracks).col.map((c) => c.length))
 const HEIGHTS = [2, 2, 7, 12, 18]
@@ -64,5 +66,6 @@ const label = (track: number, at: number, k: string | null): string =>
         <b v-for="(n, at) in accord" :key="at" :class="{ x: n > 1 }" :style="{ height: HEIGHTS[n] + 'px' }"></b>
       </div>
     </div>
+    <p v-if="rules" class="rules">{{ rules }}</p>
   </div>
 </template>

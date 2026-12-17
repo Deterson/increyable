@@ -2,6 +2,7 @@
 import { inject, reactive, ref, shallowRef, triggerRef } from 'vue'
 import type { InjectionKey } from 'vue'
 import {
+  CFG,
   arm,
   buy,
   check,
@@ -18,6 +19,7 @@ import {
 import type { Action, BuyKey, GameEvent, GameState, GiveKey, Result } from '../engine/index.ts'
 import { loadGame, saveGame } from '../save/index.ts'
 import { createSound } from './sound.ts'
+import { MSG } from './text.ts'
 
 type Fire = Extract<GameEvent, { type: 'fire' }>
 
@@ -34,6 +36,8 @@ export function createGame(storage: Storage) {
   const speed = ref(1)
   const ending = ref(false)
   const sound = createSound()
+  const message = ref('')
+  let recHinted = false
   const lastFire = reactive<Partial<Record<Action, { out: number; mult: number }>>>({})
   const hit = reactive<Record<Action, boolean>>({ D: false, F: false, J: false, K: false })
   let last = performance.now()
@@ -62,22 +66,91 @@ export function createGame(storage: Storage) {
 
   const firesOf = (events: GameEvent[]): Fire[] => events.filter((e): e is Fire => e.type === 'fire')
 
+  const say = (text: string): void => {
+    message.value = text
+  }
+
+  /** Premier message du jeu, ou rappel de la prochaine étape. */
+  function hint(): void {
+    const S = state.value
+    if (!S.hands && !S.tracks.length) say(MSG.start)
+    else if (S.tracks.length && !S.flags.looped && !S.rec) say(MSG.record)
+  }
+
+  /** Transforme les événements du moteur en messages ; le dernier l'emporte. */
+  function announce(events: GameEvent[]): void {
+    const S = state.value
+    for (const e of events) {
+      switch (e.type) {
+        case 'jam':
+          say(MSG.jam)
+          break
+        case 'unlock':
+          say(MSG.unlockK)
+          break
+        case 'arm':
+          say(MSG.arm(S, e.track))
+          break
+        case 'cancel':
+          say(MSG.cancel)
+          break
+        case 'recorded':
+          say(MSG.recorded(e.track))
+          break
+        case 'full':
+          say(MSG.full(S))
+          break
+        case 'noBase':
+          say(MSG.noBase)
+          break
+        case 'refused':
+          say(MSG.refused)
+          break
+        case 'check':
+          say(MSG.check(S, e.agent))
+          break
+        case 'fix':
+          say(MSG.fix(e.agent, e.was))
+          break
+        case 'spread':
+          say(MSG.spread)
+          break
+        case 'give':
+          say(MSG.give(S, e.key))
+          break
+        case 'buy':
+          if (e.key === 'rec') hint()
+          else if (e.key === 'piste') say(S.tracks.length === 2 ? MSG.twoTracks : MSG.trackAdded(S.tracks.length))
+          else if (e.key === 'edit') say(MSG.edit)
+          else if (e.key === 'deleg') say(MSG.deleg)
+          else if (e.key === 'renon') say(MSG.renon)
+          break
+      }
+    }
+  }
+
   function advance(): void {
     const now = performance.now()
     let dt = Math.min(MAX_CATCH_UP, (now - last) / 1000) * speed.value
     last = now
     const fires: Fire[] = []
+    const others: GameEvent[] = []
     while (dt > 0) {
       const d = Math.min(MAX_TICK, dt)
-      fires.push(...firesOf(tick(state.value, d)))
+      for (const e of tick(state.value, d)) {
+        if (e.type === 'fire') fires.push(e)
+        else if (e.type !== 'step') others.push(e)
+      }
       dt -= d
     }
     consume(fires)
+    announce(others)
     publish()
   }
 
   function command(r: Result): Result {
     consume(firesOf(r.events))
+    announce(r.events)
     publish()
     return r
   }
@@ -94,7 +167,15 @@ export function createGame(storage: Storage) {
     command(arm(S, i))
   }
 
-  const play = (k: Action): Result => command(press(state.value, k))
+  function play(k: Action): Result {
+    const r = command(press(state.value, k))
+    const S = state.value
+    if (r.ok && !recHinted && S.cr >= CFG.rec && !S.tracks.length) {
+      recHinted = true
+      say(MSG.affordRec)
+    }
+    return r
+  }
 
   function onKey(e: KeyboardEvent): void {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
@@ -111,6 +192,8 @@ export function createGame(storage: Storage) {
 
   function start(): void {
     last = performance.now()
+    if (state.value.hands || state.value.act > 1) say(MSG.resumed)
+    hint()
     raf = requestAnimationFrame(frame)
     // Onglet caché : le navigateur suspend l'animation, on avance à la seconde.
     timers.push(window.setInterval(() => document.hidden && advance(), 1000))
@@ -127,9 +210,12 @@ export function createGame(storage: Storage) {
     save()
   }
 
-  function replace(S: GameState): void {
+  function replace(S: GameState, text?: string): void {
     state.value = S
+    recHinted = false
     save()
+    if (text) say(text)
+    else hint()
   }
 
   function stopAll(): void {
@@ -148,6 +234,7 @@ export function createGame(storage: Storage) {
 
   return {
     state,
+    message,
     speed,
     ending,
     sound,
@@ -171,7 +258,7 @@ export function createGame(storage: Storage) {
     },
     stopAll,
     restart: () => replace(fresh(newSeed())),
-    jump: (act: 2 | 3) => replace(jumpTo(act, newSeed())),
+    jump: (act: 2 | 3) => replace(jumpTo(act, newSeed()), act === 2 ? MSG.jump2 : MSG.jump3),
   }
 }
 
