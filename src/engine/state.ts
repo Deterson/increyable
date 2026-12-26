@@ -46,6 +46,9 @@ export const lv = (S: GameState, k: UpgradeKey): number => S.ups[k] ?? 0
 
 export const waived = (S: GameState): Waived => ({ mono: lv(S, 'fordism') > 0 })
 
+/** Multiplicateur d'un temps portant `kinds` actions différentes, une fois l'Accord acheté. */
+export const accordMult = (S: GameState, kinds: number): number => (lv(S, 'accord') ? CFG.accord[kinds]! : 1)
+
 export const cost = (S: GameState, k: BuyKey): number =>
   k === 'rec' ? CFG.rec : Math.round(UPGRADES[k].base * Math.pow(UPGRADES[k].growth, lv(S, k)))
 

@@ -144,7 +144,8 @@ export function createGame(storage: Storage) {
           break
         case 'buy':
           if (e.key === 'rec') hint()
-          else if (e.key === 'piste') say(S.tracks.length === 2 ? t.messages.twoTracks : t.messages.trackAdded(S.tracks.length))
+          else if (e.key === 'piste') say(t.messages.trackAdded(S.tracks.length))
+          else if (e.key === 'accord') say(t.messages.accord)
           else if (e.key === 'edit') say(t.messages.edit)
           else if (e.key === 'deleg') say(t.messages.delegated)
           else if (e.key === 'renon') say(t.messages.renouncing)

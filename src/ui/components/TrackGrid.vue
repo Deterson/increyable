@@ -64,7 +64,7 @@ function label(track: number, at: number, k: Cell): string {
         </button>
       </div>
     </div>
-    <div v-if="S.tracks.length > 1" class="row accord">
+    <div v-if="S.tracks.length > 1 && lv(S, 'accord')" class="row accord">
       <span>{{ t.tracks.accord }}</span>
       <div class="cells">
         <b v-for="(n, at) in accord" :key="at" :class="{ x: n > 1 }" :style="{ height: HEIGHTS[n] + 'px' }"></b>

@@ -101,6 +101,9 @@ export function playGame(layout: Layout, seed: number): Report {
       const want: BuyKey[] =
         S.act === 1 && S.tracks.length >= CFG.delegTracks && S.cr > CFG.delegCost
           ? ['deleg']
+          : // Comme un joueur, il met de côté pour l'Accord dès qu'il est proposé.
+            avail(S, 'accord')
+            ? ['accord']
           : S.act === 2 && S.agents.length >= CFG.renonAgents && S.cr > CFG.giveCost
             ? ['renon']
             : UPGRADE_KEYS.filter((k) => avail(S, k) && !UPGRADES[k].pivot).sort((a, b) => cost(S, a) - cost(S, b))

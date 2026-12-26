@@ -102,9 +102,10 @@ describe('analyse des pistes', () => {
 })
 
 describe('résolution d’un temps', () => {
-  it('accord : ×1,5 pour deux actions, ×2,2 pour trois, ×3 pour quatre', () => {
-    for (const [n, m] of [[2, 1.5], [3, 2.2], [4, 3]] as const) {
+  it('accord : ×2 pour deux actions, ×3 pour trois, ×4 pour quatre', () => {
+    for (const [n, m] of [[2, 2], [3, 3], [4, 4]] as const) {
       const S = fresh(1)
+      S.ups.accord = 1
       S.tracks = (['extract', 'shape', 'sell', 'cool'] as const).slice(0, n).map((k) => track({ 1: k }))
       S.brut = 100
       S.pieces = 100
@@ -112,6 +113,17 @@ describe('résolution d’un temps', () => {
       expect(out).toHaveLength(n)
       expect(out.every((e) => e.mult === m)).toBe(true)
     }
+  })
+
+  it('pas d’accord sans l’amélioration, ni sur les pistes ni à la main', () => {
+    const S = fresh(1)
+    S.tracks = [track({ 1: 'extract' }), track({ 1: 'shape' })]
+    S.brut = 100
+    expect(fires(step(S)).map((e) => e.mult)).toEqual([1, 1])
+    S.tracks = [track({ [S.step]: 'extract' })]
+    expect(fires(press(S, 'shape').events)[0]!.mult).toBe(1)
+    S.ups.accord = 1
+    expect(fires(press(S, 'shape').events)[0]!.mult).toBe(CFG.accord[2])
   })
 
   it('résout dans l’ordre Extraire, Façonner, Vendre, Refroidir', () => {
@@ -155,6 +167,7 @@ describe('résolution d’un temps', () => {
 
   it('la répétition et l’accord se combinent', () => {
     const S = fresh(1)
+    S.ups.accord = 1
     S.tracks = [track({ 1: 'extract', 5: 'extract' }), track({ 1: 'shape' })]
     S.brut = 100
     const d = fires(step(S)).find((e) => e.action === 'extract')!
@@ -395,11 +408,16 @@ describe('achats', () => {
     expect(avail(S, 'rec')).toBe(false)
   })
 
-  it('Fordisme demande une piste, dès l’acte 1', () => {
+  it('Accord demande deux pistes, Fordisme une seule, dès l’acte 1', () => {
     const S = fresh(1)
-    expect(avail(S, 'fordism')).toBe(false)
     S.tracks = [emptyTrack()]
+    expect(avail(S, 'accord')).toBe(false)
     expect(avail(S, 'fordism')).toBe(true)
+    S.tracks.push(emptyTrack())
+    expect(avail(S, 'accord')).toBe(true)
+    S.cr = cost(S, 'accord')
+    expect(buy(S, 'accord').ok).toBe(true)
+    expect(avail(S, 'accord')).toBe(false)
   })
 
   it('déléguer demande trois pistes ; l’acte 2 débloque les agents', () => {
@@ -788,9 +806,10 @@ describe('moteur', () => {
     }
   })
 
-  it('l’acte 2 de départ rejoint le gain mesuré sur le prototype', () => {
+  it('l’acte 2 de départ a le gain attendu d’un canon à quatre pistes', () => {
     const S = jumpTo(2, 1)
-    expect(Math.abs(bpNow(S) - 114.6)).toBeLessThan(0.1)
+    // Le prototype mesurait 114,6 avec un accord à ×3 ; il vaut ×4 aujourd’hui.
+    expect(Math.abs(bpNow(S) - 114.6 * (CFG.accord[4]! / 3))).toBeLessThan(0.1)
     expect(S.heat).toBeLessThan(5)
     expect(S.jams).toBe(0)
   })

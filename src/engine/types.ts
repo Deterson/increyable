@@ -12,6 +12,7 @@ export type UpgradeKey =
   | 'cool'
   | 'tempo'
   | 'edit'
+  | 'accord'
   | 'fordism'
   | 'deleg'
   | 'agent'

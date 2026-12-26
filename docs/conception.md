@@ -32,7 +32,7 @@ Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY), R po
 
 À chaque temps, les actions sont résolues dans l'ordre Extraire, Façonner, Vendre, Refroidir, avec deux règles :
 
-- **Accord.** 2, 3 ou 4 actions différentes sur le même temps : ×1,5, ×2,2 ou ×3 pour chacune. Une action jouée à la main profite de l'accord avec les pistes et n'est jamais pénalisée.
+- **Accord.** Seulement après l’amélioration Accord (400 crédits, acte 1). 2, 3 ou 4 actions différentes sur le même temps : ×2, ×3 ou ×4 pour chacune. Une action jouée à la main profite de l'accord avec les pistes et n'est jamais pénalisée.
 - **Répétition.** Sur une piste, la même action deux fois de suite (en boucle) : moitié moins.
 
 Des actions identiques sur le même temps comptent et chauffent toutes, sans accord entre elles. L’accord et la répétition poussent vers des pistes décalées, en canon. L’amélioration **Fordisme** (acte 1) supprime la pénalité de répétition.
@@ -56,4 +56,4 @@ Des actions identiques sur le même temps comptent et chauffent toutes, sans acc
 
 ## Rythme mesuré
 
-Par les robots de `prototype/simulation.js`, pas par des joueurs : environ 18 minutes avec des pistes en canon, entre 32 et 36 avec des pistes au hasard (le hasard change à chaque lancement). Cet écart est voulu : bien composer doit payer.
+Par les robots de `sim/`, pas par des joueurs : environ 20 minutes avec des pistes en canon, 33 avec des pistes au hasard. Cet écart est voulu : bien composer doit payer.
