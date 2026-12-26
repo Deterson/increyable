@@ -18,11 +18,12 @@ import {
   press,
   silenceNext,
   spread,
+  stepDur,
   tick,
 } from '../engine/index.ts'
 import type { Action, BuyKey, GameEvent, GameState, GiveKey, Result } from '../engine/index.ts'
 import { loadGame, saveGame } from '../save/index.ts'
-import { createSound } from './sound.ts'
+import { createSound, voices } from './sound.ts'
 import { pct, times } from './format.ts'
 import { t } from './i18n/index.ts'
 import { ACTION_KEYS, RECORD_KEY, hasKeyboard } from './keys.ts'
@@ -75,11 +76,12 @@ export function createGame(storage: Storage) {
     // Les accords repartent du début à chaque changement d'acte.
     if (S.act !== chordAct) markAct()
     const audible = fires.length <= AUDIBLE_FIRES
+    const echo = voices(S.act, S.gave.length, stepDur(S))
     for (const e of fires) {
       lastFire[e.action] = { out: e.out, mult: e.mult }
       if (!audible) continue
       if (e.src === 'track') flash(e.action, 110)
-      sound.blip(e.action, e.mult, S.act, S.loops - chordBase)
+      sound.blip(e.action, e.mult, S.act, S.loops - chordBase, echo)
     }
   }
 

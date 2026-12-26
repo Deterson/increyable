@@ -54,6 +54,7 @@ Deux améliorations de l’acte 1, achetables une fois, lèvent ces règles : **
 - Accessible avec 3 agents et 600 000 crédits.
 - Sept renoncements définitifs, dans l'ordre choisi par le joueur : couleurs, jauge de chaleur, mains, enregistreur, chiffres, améliorations, agents. Chacun multiplie les gains, de ×1,5 à ×4. Chaque renoncement coûte 3,5 fois le précédent.
 - Les gains croissent aussi tout seuls, plus vite à chaque renoncement. Cela évite qu'un mauvais ordre bloque la fin de partie.
+- Au son, chaque note reçoit un écho en triolet à l’entrée dans l’acte 3, et un de plus à chaque renoncement (huit au dernier). Les gains n’en tiennent pas compte.
 - Après le septième, il ne reste que le bouton Arrêter : les pistes se taisent une à une, puis vient l'écran de fin.
 
 ## Rythme mesuré

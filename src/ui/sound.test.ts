@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LOOPS_PER_CHORD, noteFreq } from './sound.ts'
+import { ECHO_FADE, LOOPS_PER_CHORD, noteFreq, voices } from './sound.ts'
 
 // Fréquences des notes utilisées, en Hz.
 const HZ = {
@@ -26,6 +26,25 @@ const expectChord = (actual: number[], expected: number[]): void => {
 
 const DO_MI_SOL_SI = [HZ.do3, HZ.mi3, HZ.sol3, HZ.si3]
 const FA_LA_DO_MI = [HZ.fa3, HZ.la3, HZ.do4, HZ.mi4]
+
+describe('échos en triolet', () => {
+  it('aucun avant l’acte 3', () => {
+    expect(voices(1, 0, 0.5)).toEqual([{ delay: 0, level: 1 }])
+    expect(voices(2, 0, 0.5)).toHaveLength(1)
+  })
+
+  it('un écho au début de l’acte 3, un de plus à chaque renoncement', () => {
+    for (let renounced = 0; renounced <= 7; renounced++) expect(voices(3, renounced, 0.5)).toHaveLength(2 + renounced)
+  })
+
+  it('trois par temps, de plus en plus faibles', () => {
+    const v = voices(3, 2, 0.6)
+    v.forEach((voice, i) => {
+      expect(voice.delay).toBeCloseTo(0.2 * i)
+      expect(voice.level).toBeCloseTo(ECHO_FADE ** i)
+    })
+  })
+})
 
 describe('notes des touches', () => {
   it('chaque accord reste deux boucles', () => {

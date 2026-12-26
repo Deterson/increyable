@@ -38,6 +38,25 @@ export function noteFreq(k: Action, act: 1 | 2 | 3, loop: number): number {
   return chords[Math.floor(Math.max(0, loop) / LOOPS_PER_CHORD) % chords.length]![k]
 }
 
+/** Volume d'un écho par rapport au précédent. */
+export const ECHO_FADE = 0.75
+
+export interface Voice {
+  /** Retard après la note, en secondes. */
+  delay: number
+  /** Volume par rapport à la note. */
+  level: number
+}
+
+/**
+ * La note et ses échos, en triolet : trois par temps de durée `beat`.
+ * Aucun écho avant l'acte 3, un à son début, un de plus par renoncement.
+ */
+export function voices(act: 1 | 2 | 3, renounced: number, beat: number): Voice[] {
+  const echoes = act === 3 ? 1 + renounced : 0
+  return Array.from({ length: 1 + echoes }, (_, i) => ({ delay: (i * beat) / 3, level: ECHO_FADE ** i }))
+}
+
 export function createSound() {
   const enabled = ref(false)
   let ac: AudioContext | null = null
@@ -50,19 +69,22 @@ export function createSound() {
     }
   }
 
-  function blip(k: Action, mult: number, act: 1 | 2 | 3, loop: number): void {
+  function blip(k: Action, mult: number, act: 1 | 2 | 3, loop: number, echo: Voice[]): void {
     if (!enabled.value || !ac) return
-    const o = ac.createOscillator()
-    const g = ac.createGain()
-    const t = ac.currentTime
-    o.type = k === 'extract' ? 'triangle' : 'sine'
-    o.frequency.value = noteFreq(k, act, loop)
-    g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(0.09, t + 0.008)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22 + 0.08 * mult)
-    o.connect(g).connect(ac.destination)
-    o.start(t)
-    o.stop(t + 0.6)
+    const freq = noteFreq(k, act, loop)
+    for (const { delay, level } of echo) {
+      const o = ac.createOscillator()
+      const g = ac.createGain()
+      const t = ac.currentTime + delay
+      o.type = k === 'extract' ? 'triangle' : 'sine'
+      o.frequency.value = freq
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.exponentialRampToValueAtTime(0.09 * level, t + 0.008)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22 + 0.08 * mult)
+      o.connect(g).connect(ac.destination)
+      o.start(t)
+      o.stop(t + 0.6)
+    }
   }
 
   return { enabled, toggle, blip }
