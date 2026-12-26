@@ -30,7 +30,9 @@ const agents = computed(() =>
     const fixed = known && was !== undefined
     const x = known ? g.e : said(g)
     const label = fixed ? `${pct(was)} → 100 %` : (known ? t.agents.verified : t.agents.claims)(pct(x))
-    return { i, name: t.agents.names[i], known, fixed, width: x * 100, label }
+    // Part de la barre remplie avant le recadrage.
+    const before = fixed ? Math.min(100, (was / x) * 100) + '%' : undefined
+    return { i, name: t.agents.names[i], known, fixed, width: x * 100, before, label }
   }),
 )
 
@@ -51,7 +53,7 @@ const onAuto = (e: Event): void => game.setAuto(+(e.target as HTMLInputElement).
       <div v-for="a in agents" :key="a.i" class="ag">
         <span>{{ a.name }}</span>
         <div>
-          <i :class="{ v: a.known }"><b :style="{ width: a.width + '%' }"></b></i>
+          <i :class="{ v: a.known, fixed: a.fixed }"><b :style="{ width: a.width + '%', '--before': a.before }"></b></i>
           <small :class="{ fixed: a.fixed }">{{ a.label }}</small>
         </div>
         <button :disabled="S.att < CFG.attCost.check" @click="game.check(a.i)">{{ t.agents.check(CFG.attCost.check) }}</button>

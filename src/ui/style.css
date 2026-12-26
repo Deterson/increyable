@@ -623,6 +623,11 @@ button:disabled {
   background: var(--accent);
 }
 
+/* Recadrage : vif jusqu'à l'ancienne efficacité, atténué sur la part regagnée. */
+.ag i.fixed b {
+  background: linear-gradient(to right, var(--accent) var(--before), color-mix(in oklab, var(--accent) 40%, var(--line)) var(--before));
+}
+
 .ag small {
   font-size: 13.5px;
   color: var(--soft);
