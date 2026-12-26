@@ -32,7 +32,7 @@ Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY), R po
 
 À chaque temps, les actions sont résolues dans l'ordre Extraire, Façonner, Vendre, Refroidir, avec deux règles :
 
-- **Accord.** Seulement après l’amélioration Accord (400 crédits, acte 1). 2, 3 ou 4 actions différentes sur le même temps : ×2, ×3 ou ×4 pour chacune. Une action jouée à la main profite de l'accord avec les pistes et n'est jamais pénalisée.
+- **Accord.** Seulement après l’amélioration Accord (400 crédits, acte 1). 2, 3 ou 4 actions différentes sur le même temps : ×2, ×3 ou ×4 pour chacune, sauf Refroidir, qui compte dans l’accord sans en profiter. Une action jouée à la main profite de l'accord avec les pistes et n'est jamais pénalisée.
 - **Répétition.** Sur une piste, la même action deux fois de suite (en boucle) : moitié moins.
 
 Des actions identiques sur le même temps comptent et chauffent toutes, sans accord entre elles. L’accord et la répétition poussent vers des pistes décalées, en canon. L’amélioration **Fordisme** (acte 1) supprime la pénalité de répétition.

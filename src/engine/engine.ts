@@ -99,7 +99,7 @@ function doStep(S: GameState, ev: GameEvent[]): void {
     // La piste en cours d'enregistrement se tait pendant qu'on la refait.
     const tr = S.tracks.map((t, i) => (S.rec && S.rec.i === i ? emptyTrack() : t))
     const A = analyse(tr, waived(S))
-    const m = accordMult(S, A.col[S.step]!.length)
+    const kinds = A.col[S.step]!.length
     const todo: [Action, CellInfo, number][] = []
     tr.forEach((t, i) => {
       const k = t[S.step]
@@ -108,7 +108,7 @@ function doStep(S: GameState, ev: GameEvent[]): void {
     todo.sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]))
     for (const [k, c, i] of todo) {
       if (S.jam) break
-      fire(S, k, m * (c.mono ? CFG.mono : 1), ev, i)
+      fire(S, k, accordMult(S, k, kinds) * (c.mono ? CFG.mono : 1), ev, i)
     }
   }
   ev.push({ type: 'step' })
@@ -187,7 +187,7 @@ export function press(S: GameState, k: Action): Result {
       if (R.c.filter(Boolean).length >= cap(S)) endRec(S, ev)
     }
   }
-  fire(S, k, accordMult(S, set.size), ev)
+  fire(S, k, accordMult(S, k, set.size), ev)
   return done(ev)
 }
 

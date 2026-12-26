@@ -126,7 +126,7 @@ describe('résolution d’un temps', () => {
       S.pieces = 100
       const out = fires(step(S))
       expect(out).toHaveLength(n)
-      expect(out.every((e) => e.mult === m)).toBe(true)
+      expect(out.every((e) => e.mult === (e.action === 'cool' ? 1 : m))).toBe(true)
     }
   })
 
@@ -169,6 +169,20 @@ describe('résolution d’un temps', () => {
     S.heat = CFG.heatMax - 1
     S.acc = stepDur(S)
     expect(tick(S, 0.001)).toContainEqual({ type: 'jam' })
+  })
+
+  it('l’accord ne renforce pas Refroidir, mais Refroidir compte dans l’accord', () => {
+    const S = fresh(1)
+    S.ups.accord = 1
+    S.flags.cool = true
+    S.heat = 90
+    S.tracks = [track({ 1: 'extract' }), track({ 1: 'cool' })]
+    const [extract, cool] = fires(step(S))
+    expect(extract!.mult).toBe(CFG.accord[2])
+    expect(cool!.mult).toBe(1)
+    expect(cool!.out).toBeCloseTo(CFG.cool)
+    S.heat = 90
+    expect(fires(press(S, 'cool').events)[0]!.mult).toBe(1)
   })
 
   it('répétition : moitié moins sur une piste qui répète la même action', () => {

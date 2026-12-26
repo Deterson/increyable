@@ -1,6 +1,6 @@
 import { CFG, GIVE_BOOST, UPGRADES } from './balance.ts'
 import type { Waived } from './tracks.ts'
-import type { BuyKey, GameState, GiveKey, UpgradeKey } from './types.ts'
+import type { Action, BuyKey, GameState, GiveKey, UpgradeKey } from './types.ts'
 
 export function fresh(seed: number): GameState {
   return {
@@ -46,8 +46,9 @@ export const lv = (S: GameState, k: UpgradeKey): number => S.ups[k] ?? 0
 
 export const waived = (S: GameState): Waived => ({ mono: lv(S, 'fordism') > 0 })
 
-/** Multiplicateur d'un temps portant `kinds` actions différentes, une fois l'Accord acheté. */
-export const accordMult = (S: GameState, kinds: number): number => (lv(S, 'accord') ? CFG.accord[kinds]! : 1)
+/** Multiplicateur de `k` sur un temps portant `kinds` actions différentes. L'Accord ne renforce pas Refroidir. */
+export const accordMult = (S: GameState, k: Action, kinds: number): number =>
+  k !== 'cool' && lv(S, 'accord') ? CFG.accord[kinds]! : 1
 
 export const cost = (S: GameState, k: BuyKey): number =>
   k === 'rec' ? CFG.rec : Math.round(UPGRADES[k].base * Math.pow(UPGRADES[k].growth, lv(S, k)))
