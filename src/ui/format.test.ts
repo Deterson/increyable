@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { duration } from './format.ts'
+import { duration, fmt, split } from './format.ts'
+
+describe('split', () => {
+  it('garde la place de la décimale, qu’elle s’affiche ou non', () => {
+    expect(split(75e6)).toMatchObject({ whole: '75', decimal: ',0', hidden: true })
+    expect(split(75.1e6)).toMatchObject({ whole: '75', decimal: ',1', hidden: false })
+    expect(split(75e6).unit).toBe(split(75.1e6).unit)
+  })
+
+  it('n’en réserve pas quand il n’y en a jamais', () => {
+    expect(split(250e6).decimal).toBe('')
+    expect(split(1234).decimal).toBe('')
+  })
+
+  it('donne le même texte qu’avant', () => {
+    expect([0, 9.96, 12, 99.96e6].map(fmt)).toEqual(['0', '10', '12', '100 M'])
+  })
+})
 
 describe('duration', () => {
   it('affiche les dixièmes de seconde', () => {

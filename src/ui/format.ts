@@ -9,16 +9,24 @@ const SCALES: [number, number, string][] = [
 
 const num = (x: number, options?: Intl.NumberFormatOptions): string => x.toLocaleString(t.locale, options)
 
+/**
+ * Un nombre découpé pour l'affichage. `decimal` vaut « ,4 » ; « ,0 » avec `hidden` quand la place doit
+ * rester libre ; rien quand aucune décimale n'est possible à cette grandeur.
+ */
+export function split(x: number): { whole: string; decimal: string; hidden: boolean; unit: string } {
+  x = Math.max(0, x)
+  const scale = SCALES.find(([from]) => x >= from)
+  const v = scale ? x / scale[1] : x
+  const unit = scale?.[2] ?? ''
+  if (v >= (scale ? 100 : 10)) return { whole: num(v, { maximumFractionDigits: 0 }), decimal: '', hidden: false, unit }
+  const s = num(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  return { whole: s.slice(0, -2), decimal: s.slice(-2), hidden: s.endsWith('0'), unit }
+}
+
 /** Nombre lisible : 1 234, 12 k, 3,4 M. */
 export function fmt(x: number): string {
-  x = Math.max(0, x)
-  for (const [from, divisor, unit] of SCALES) {
-    if (x >= from) {
-      const v = x / divisor
-      return num(v, { maximumFractionDigits: v < 100 ? 1 : 0 }) + unit
-    }
-  }
-  return num(x, { maximumFractionDigits: x < 10 ? 1 : 0 })
+  const { whole, decimal, hidden, unit } = split(x)
+  return whole + (hidden ? '' : decimal) + unit
 }
 
 /** Nombre entier avec séparateurs de milliers. */

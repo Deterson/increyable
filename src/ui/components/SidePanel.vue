@@ -2,25 +2,27 @@
 import { computed } from 'vue'
 import { err, gone, nextGoal, shown } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
-import { fmt, pct } from '../format.ts'
+import { pct } from '../format.ts'
 import { goalText } from '../text.ts'
 import { t } from '../i18n/index.ts'
+import Amount from './Amount.vue'
 import SettingsMenu from './SettingsMenu.vue'
 
 const game = useGame()
 const S = game.state
 
-const credits = computed(() => {
-  if (gone(S.value, 'num')) return '…'
-  return (err(S.value) ? '≈ ' : '') + fmt(Math.floor(shown(S.value) * 10) / 10)
-})
+const hidden = computed(() => gone(S.value, 'num'))
+const credits = computed(() => Math.floor(shown(S.value) * 10) / 10)
+const approximate = computed(() => err(S.value) > 0)
 
 const rate = computed(() => {
   const s = S.value
-  if (gone(s, 'num')) return t.credits.unit
-  const e = err(s)
-  const r = s.act < 2 ? s.rate : s.rate * (1 - s.nz * e)
-  return t.credits.perSecond(e ? t.credits.approximate(pct(e)) : t.credits.unit, fmt(r))
+  return s.act < 2 ? s.rate : s.rate * (1 - s.nz * err(s))
+})
+
+const unit = computed(() => {
+  const e = err(S.value)
+  return e && !hidden.value ? t.credits.approximate(pct(e)) : t.credits.unit
 })
 
 const goal = computed(() => {
@@ -32,8 +34,14 @@ const goal = computed(() => {
 
 <template>
   <aside class="side">
-    <div class="big credits">{{ credits }}</div>
-    <div class="unit">{{ rate }}</div>
+    <div class="vault">
+      <span class="big credits">
+        <template v-if="hidden">…</template>
+        <template v-else><template v-if="approximate">≈ </template><Amount :value="credits" /></template>
+      </span>
+      <span v-if="!hidden" class="rate"><Amount :value="rate" /> {{ t.credits.perSecond }}</span>
+    </div>
+    <div class="unit">{{ unit }}</div>
     <div class="goal">
       <span>{{ goal.text }}</span>
       <i><b :style="{ width: goal.width + '%' }"></b></i>

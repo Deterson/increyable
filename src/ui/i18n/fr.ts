@@ -20,7 +20,7 @@ export const fr = {
   credits: {
     unit: 'crédits',
     approximate: (error: string) => `crédits à ± ${error}`,
-    perSecond: (unit: string, rate: string) => `${unit}, ${rate} par seconde`,
+    perSecond: 'par seconde',
   },
 
   goals: {

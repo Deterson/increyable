@@ -126,6 +126,23 @@ button:disabled {
   min-height: 1.5em;
 }
 
+.vault {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 14px;
+  white-space: nowrap;
+}
+
+.rate {
+  color: var(--soft);
+}
+
+/* Décimale absente : sa place reste, pour que l'unité ne bouge pas. */
+.blank {
+  visibility: hidden;
+}
+
 /* Panneau latéral fixe */
 
 .layout {
@@ -189,6 +206,9 @@ button:disabled {
   }
   .side .credits {
     font-size: 30px;
+  }
+  .side .rate {
+    font-size: 14px;
   }
   .side .unit {
     min-height: 0;
