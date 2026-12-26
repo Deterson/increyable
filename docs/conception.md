@@ -28,7 +28,7 @@ Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY), R po
 - Une boucle fait 16 temps de 0,5 s au départ, la même pour toutes les pistes. Jusqu'à 4 pistes.
 - Une piste contient au plus une action par temps, et 4 actions au départ (12 au maximum).
 - L'enregistrement commence à la première action du joueur, se cale sur le temps le plus proche, et s'arrête après 16 temps ou quand la piste est pleine. Les gestes ont aussi leur effet normal. L'ancienne piste reste intacte si on annule.
-- L'amélioration Retouche permet de modifier une case directement.
+- L'amélioration Retouche permet de modifier une case directement ; un clic droit la vide.
 
 À chaque temps, les actions sont résolues dans l'ordre Extraire, Façonner, Vendre, Refroidir, avec deux règles :
 

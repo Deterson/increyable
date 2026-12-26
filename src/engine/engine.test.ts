@@ -14,6 +14,7 @@ import {
   canon,
   cap,
   check,
+  clear,
   cost,
   cycle,
   emptyTrack,
@@ -383,6 +384,16 @@ describe('Retouche', () => {
     S.flags.cool = true
     for (let i = 0; i < 4; i++) cycle(S, 0, 0)
     expect(S.tracks[0]![0]).toBe('cool')
+  })
+
+  it('vide une case d’un coup, avec l’amélioration seulement', () => {
+    const S = fresh(1)
+    S.tracks = [track({ 0: 'sell' })]
+    expect(clear(S, 0, 0).ok).toBe(false)
+    S.ups.edit = 1
+    expect(clear(S, 0, 0).events).toEqual([{ type: 'edit' }])
+    expect(S.tracks[0]![0]).toBeNull()
+    expect(clear(S, 0, 0).ok).toBe(false)
   })
 
   it('refuse d’ajouter une action sur une piste pleine', () => {

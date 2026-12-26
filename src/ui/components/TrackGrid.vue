@@ -59,6 +59,7 @@ function label(track: number, at: number, k: Cell): string {
           :disabled="!editable"
           :aria-label="label(r.i, c.at, c.k)"
           @click="game.cycle(r.i, c.at)"
+          @contextmenu.prevent="game.clear(r.i, c.at)"
         >
           <ActionGlyph v-if="c.k" :action="c.k" />
         </button>

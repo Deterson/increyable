@@ -216,6 +216,14 @@ export function cycle(S: GameState, i: number, s: number): Result {
   return done([{ type: 'edit' }])
 }
 
+/** Retouche : vide une case. */
+export function clear(S: GameState, i: number, s: number): Result {
+  const t = S.tracks[i]
+  if (!lv(S, 'edit') || gone(S, 'rec') || S.rec || !t?.[s]) return NO
+  t[s] = null
+  return done([{ type: 'edit' }])
+}
+
 export function avail(S: GameState, k: BuyKey): boolean {
   if (k === 'rec') return !S.tracks.length
   const u = UPGRADES[k]
