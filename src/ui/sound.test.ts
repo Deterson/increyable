@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ECHO_FADE, LOOPS_PER_CHORD, TRACK_TONES, noteFreq, toneOf, voices } from './sound.ts'
+import { ECHO_FADE, LOOPS_PER_CHORD, TRACK_TONES, createSound, noteFreq, toneOf, voices } from './sound.ts'
 
 // Fréquences des notes utilisées, en Hz.
 const HZ = {
@@ -35,6 +35,17 @@ describe('son des pistes', () => {
   it('un geste à la main sonne comme la première piste', () => {
     expect(toneOf()).toBe(TRACK_TONES[0])
     expect(toneOf(2)).toBe(TRACK_TONES[2])
+  })
+})
+
+describe('réglage du son', () => {
+  it('actif par défaut, et le choix de le couper est retenu', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }
+    const sound = createSound(storage)
+    expect(sound.enabled.value).toBe(true)
+    sound.toggle()
+    expect(createSound(storage).enabled.value).toBe(false)
   })
 })
 

@@ -79,16 +79,24 @@ export const TRACK_TONES: Tone[] = [
 
 export const toneOf = (track?: number): Tone => TRACK_TONES[track ?? 0] ?? TRACK_TONES[0]!
 
-export function createSound() {
-  const enabled = ref(false)
+const PREF_KEY = 'boucles-son'
+
+export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
+  // Actif, sauf si le joueur l'a coupé.
+  const enabled = ref(storage?.getItem(PREF_KEY) !== 'off')
   let ac: AudioContext | null = null
+
+  /** Le navigateur n'autorise le son qu'après un geste du joueur : à appeler pendant ce geste. */
+  function unlock(): void {
+    if (!enabled.value) return
+    ac ??= new AudioContext()
+    if (ac.state === 'suspended') void ac.resume()
+  }
 
   function toggle(): void {
     enabled.value = !enabled.value
-    if (enabled.value) {
-      ac ??= new AudioContext()
-      void ac.resume()
-    }
+    storage?.setItem(PREF_KEY, enabled.value ? 'on' : 'off')
+    unlock()
   }
 
   /** Un oscillateur et son enveloppe. */
@@ -118,5 +126,5 @@ export function createSound() {
     }
   }
 
-  return { enabled, toggle, blip }
+  return { enabled, toggle, unlock, blip }
 }

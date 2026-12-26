@@ -34,6 +34,7 @@ const MAX_TICK = 0.05
 const MAX_CATCH_UP = 1800
 const AUDIBLE_FIRES = 8
 const SILENCE_DELAY = 900
+const GESTURES = ['pointerdown', 'pointerup', 'keydown'] as const
 
 const newSeed = (): number => (Date.now() ^ Math.floor(Math.random() * 2 ** 31)) | 0
 
@@ -41,7 +42,7 @@ export function createGame(storage: Storage) {
   const state = shallowRef<GameState>(loadGame(storage) ?? fresh(newSeed()))
   const speed = ref(1)
   const ending = ref(false)
-  const sound = createSound()
+  const sound = createSound(storage)
   const keyboard = hasKeyboard()
   const keyLabel = (key: string): string | null => (keyboard ? key : null)
   const message = ref('')
@@ -224,6 +225,8 @@ export function createGame(storage: Storage) {
     // Onglet caché : le navigateur suspend l'animation, on avance à la seconde.
     timers.push(window.setInterval(() => document.hidden && advance(), 1000))
     timers.push(window.setInterval(save, 5000))
+    // En capture : le son est prêt avant que le geste ne joue sa note.
+    for (const type of GESTURES) addEventListener(type, sound.unlock, true)
     addEventListener('keydown', onKey)
     document.addEventListener('visibilitychange', onVisibility)
   }
@@ -231,6 +234,7 @@ export function createGame(storage: Storage) {
   function stop(): void {
     cancelAnimationFrame(raf)
     timers.splice(0).forEach((t) => clearInterval(t))
+    for (const type of GESTURES) removeEventListener(type, sound.unlock, true)
     removeEventListener('keydown', onKey)
     document.removeEventListener('visibilitychange', onVisibility)
     save()
