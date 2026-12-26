@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ECHO_FADE, LOOPS_PER_CHORD, TRACK_TONES, createSound, noteFreq, toneOf, voices } from './sound.ts'
+import { ECHO_FADE, LOOPS_PER_CHORD, TRACK_TONES, createSound, envelope, noteFreq, toneOf, voices } from './sound.ts'
 
 // Fréquences des notes utilisées, en Hz.
 const HZ = {
@@ -32,9 +32,24 @@ describe('son des pistes', () => {
     expect(new Set(TRACK_TONES.map((t) => JSON.stringify(t))).size).toBe(4)
   })
 
-  it('un geste à la main sonne comme la première piste', () => {
-    expect(toneOf()).toBe(TRACK_TONES[0])
-    expect(toneOf(2)).toBe(TRACK_TONES[2])
+  it('pistes 1 à 3 : la même enveloppe', () => {
+    for (const tone of TRACK_TONES.slice(0, 3)) expect(envelope(tone, 2, 0.5)).toEqual(envelope(TRACK_TONES[0]!, 2, 0.5))
+  })
+
+  it('piste 4 : tenue d’une case, puis extinction d’une case, qui recouvre la note suivante', () => {
+    expect(envelope(TRACK_TONES[3]!, 1, 0.5)).toEqual({ fall: 0.5, end: 1 })
+    expect(envelope(TRACK_TONES[3]!, 4, 0.3)).toEqual({ fall: 0.3, end: 0.6 })
+  })
+
+  it('à l’acte 1, toutes les pistes sonnent pareil', () => {
+    for (let track = 0; track < 4; track++) expect(toneOf(1, track)).toBe(TRACK_TONES[0])
+  })
+
+  it('dès l’acte 2, chacune a son son, et un geste à la main sonne comme la première', () => {
+    for (const act of [2, 3] as const) {
+      expect(toneOf(act)).toBe(TRACK_TONES[0])
+      expect(toneOf(act, 2)).toBe(TRACK_TONES[2])
+    }
   })
 })
 

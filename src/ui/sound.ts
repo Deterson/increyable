@@ -61,23 +61,43 @@ export function voices(act: 1 | 2 | 3, renounced: number, beat: number): Voice[]
 export interface Tone {
   /** Désaccord, en centièmes de demi-ton. */
   detune: number
-  /** Montée du son, en secondes. */
-  attack: number
-  /** Durée du son, 1 = normale. */
-  length: number
-  /** Volume d'une harmonique à l'octave, 0 = aucune. */
-  shine: number
+  /** Forme d'onde. */
+  wave: OscillatorType
+  /** Volume, 1 = normal. */
+  volume: number
+  /** Coupure du filtre passe-bas, en Hz : plus c'est bas, plus c'est sourd. */
+  lowpass?: number
+  /** Vitesse en Hz, ampleur en centièmes de demi-ton. */
+  vibrato?: { rate: number; depth: number }
+  /** Volume d'une octave au-dessus. */
+  octave?: number
+  /** Tenue puis extinction, en cases. Sans elles, le son s'éteint tout de suite. */
+  hold?: { sustain: number; release: number }
 }
 
-/** Une entrée par piste, dans l'ordre. Une note jouée à la main sonne comme la première. */
+/** Une entrée par piste, dans l'ordre, à partir de l'acte 2. Une note jouée à la main sonne comme la première. */
 export const TRACK_TONES: Tone[] = [
-  { detune: 0, attack: 0.008, length: 1, shine: 0 },
-  { detune: 6, attack: 0.014, length: 1.15, shine: 0.06 },
-  { detune: -6, attack: 0.004, length: 0.85, shine: 0.1 },
-  { detune: 3, attack: 0.025, length: 1.3, shine: 0.03 },
+  { detune: 0, wave: 'sine', volume: 1.25 },
+  { detune: 6, wave: 'triangle', volume: 1, vibrato: { rate: 7, depth: 25 }, octave: 0.75 },
+  // Une onde carrée paraît bien plus forte qu'un sinus.
+  { detune: -6, wave: 'square', volume: 0.4, lowpass: 900 },
+  { detune: 3, wave: 'triangle', volume: 0.5, hold: { sustain: 1, release: 1 } },
 ]
 
-export const toneOf = (track?: number): Tone => TRACK_TONES[track ?? 0] ?? TRACK_TONES[0]!
+/** Montée de toutes les notes, en secondes. */
+export const ATTACK = 0.008
+
+/**
+ * Instants d'une note depuis son départ : `fall`, où elle commence à s'éteindre, et `end`, le silence.
+ * `beat` est la durée d'une case.
+ */
+export function envelope(tone: Tone, mult: number, beat: number): { fall: number; end: number } {
+  if (!tone.hold) return { fall: ATTACK, end: 0.22 + 0.08 * mult }
+  return { fall: tone.hold.sustain * beat, end: (tone.hold.sustain + tone.hold.release) * beat }
+}
+
+/** À l'acte 1, toutes les pistes sonnent comme la première. */
+export const toneOf = (act: 1 | 2 | 3, track?: number): Tone => TRACK_TONES[act > 1 ? (track ?? 0) : 0] ?? TRACK_TONES[0]!
 
 const PREF_KEY = 'boucles-son'
 
@@ -99,30 +119,49 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
     unlock()
   }
 
-  /** Un oscillateur et son enveloppe. */
-  function note(ctx: AudioContext, shape: OscillatorType, freq: number, peak: number, at: number, length: number, tone: Tone): void {
+  /** Un oscillateur, son enveloppe et les effets de sa piste. */
+  function note(ctx: AudioContext, wave: OscillatorType, freq: number, peak: number, at: number, mult: number, beat: number, tone: Tone): void {
+    const { fall, end } = envelope(tone, mult, beat)
     const o = ctx.createOscillator()
     const g = ctx.createGain()
-    o.type = shape
+    o.type = wave
     o.frequency.value = freq
     o.detune.value = tone.detune
+    if (tone.vibrato) {
+      const lfo = ctx.createOscillator()
+      const depth = ctx.createGain()
+      lfo.frequency.value = tone.vibrato.rate
+      depth.gain.value = tone.vibrato.depth
+      lfo.connect(depth).connect(o.detune)
+      lfo.start(at)
+      lfo.stop(at + end)
+    }
     g.gain.setValueAtTime(0.0001, at)
-    g.gain.exponentialRampToValueAtTime(peak, at + tone.attack)
-    g.gain.exponentialRampToValueAtTime(0.0001, at + length)
-    o.connect(g).connect(ctx.destination)
+    g.gain.exponentialRampToValueAtTime(peak, at + ATTACK)
+    if (tone.hold) {
+      g.gain.setValueAtTime(peak, at + fall)
+      // Linéaire : l'extinction reste audible sur toute la case, et se fond dans la note suivante.
+      g.gain.linearRampToValueAtTime(0.0001, at + end)
+    } else g.gain.exponentialRampToValueAtTime(0.0001, at + end)
+    if (tone.lowpass) {
+      const filter = ctx.createBiquadFilter()
+      filter.type = 'lowpass'
+      filter.frequency.value = tone.lowpass
+      o.connect(filter).connect(g)
+    } else o.connect(g)
+    g.connect(ctx.destination)
     o.start(at)
-    o.stop(at + length + 0.05)
+    o.stop(at + end + 0.05)
   }
 
-  function blip(k: Action, mult: number, act: 1 | 2 | 3, loop: number, echo: Voice[], tone: Tone): void {
+  function blip(k: Action, mult: number, act: 1 | 2 | 3, loop: number, echo: Voice[], tone: Tone, beat: number): void {
     if (!enabled.value || !ac) return
     const freq = noteFreq(k, act, loop)
-    const shape = k === 'extract' ? 'triangle' : 'sine'
-    const length = (0.22 + 0.08 * mult) * tone.length
     for (const { delay, level } of echo) {
       const at = ac.currentTime + delay
-      note(ac, shape, freq, 0.09 * level, at, length, tone)
-      if (tone.shine) note(ac, 'sine', freq * 2, 0.09 * level * tone.shine, at, length, tone)
+      const peak = 0.09 * level * tone.volume
+      note(ac, tone.wave, freq, peak, at, mult, beat, tone)
+      if (tone.octave) note(ac, 'sine', freq * 2, peak * tone.octave, at, mult, beat, tone)
     }
   }
 

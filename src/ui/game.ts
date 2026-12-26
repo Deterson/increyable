@@ -84,7 +84,7 @@ export function createGame(storage: Storage) {
       lastFire[e.action] = { out: e.out, mult: e.mult }
       if (!audible) continue
       if (e.src === 'track') flash(e.action, 110)
-      sound.blip(e.action, e.mult, S.act, S.loops - chordBase, echo, toneOf(e.track))
+      sound.blip(e.action, e.mult, S.act, S.loops - chordBase, echo, toneOf(S.act, e.track), stepDur(S))
     }
   }
 
