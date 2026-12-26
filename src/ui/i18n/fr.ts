@@ -20,7 +20,7 @@ export const fr = {
   credits: {
     unit: 'crédits',
     approximate: (error: string) => `crédits à ± ${error}`,
-    perSecond: 'par seconde',
+    perSecond: '/ s',
   },
 
   goals: {
@@ -131,13 +131,13 @@ export const fr = {
     attentionLeft: (left: number, max: number) => `${left} sur ${max}`,
     claimed: 'Annoncé',
     measured: 'Constaté',
-    perSecond: (rate: string) => `${rate} /s`,
+    perSecond: (rate: string) => `${rate} / s`,
     autonomy: (level: string, gains: string, drift: string) => `Autonomie ${level} : gains ${gains}, dérive ${drift}`,
     verified: (efficiency: string) => `Vérifié : ${efficiency}`,
     claims: (efficiency: string) => `Annonce : ${efficiency}`,
     check: (cost: number) => `Vérifier ${cost}`,
     fix: (cost: number) => `Recadrer ${cost}`,
-    spread: (cost: number, from: string, to: string) => `Diffuser ma machine actuelle (${cost}) : ${from} → ${to} /s`,
+    spread: (cost: number, from: string, to: string) => `Diffuser ma machine actuelle (${cost}) : ${from} → ${to} / s`,
   },
 
   end: {
