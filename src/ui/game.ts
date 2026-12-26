@@ -26,6 +26,7 @@ import {
 import type { Action, BuyKey, GameEvent, GameState, GiveKey, Result } from '../engine/index.ts'
 import { loadGame, saveGame } from '../save/index.ts'
 import { createSound, toneOf, voices } from './sound.ts'
+import { startTicker } from './ticker.ts'
 import { pct, times } from './format.ts'
 import { t } from './i18n/index.ts'
 import { ACTION_KEYS, RECORD_KEY, hasKeyboard } from './keys.ts'
@@ -36,6 +37,8 @@ const MAX_TICK = 0.05
 const MAX_CATCH_UP = 1800
 const AUDIBLE_FIRES = 8
 const SILENCE_DELAY = 900
+/** Pas du jeu quand l’onglet est caché, en millisecondes. */
+const HIDDEN_STEP = 50
 const GESTURES = ['pointerdown', 'pointerup', 'keydown'] as const
 
 const newSeed = (): number => (Date.now() ^ Math.floor(Math.random() * 2 ** 31)) | 0
@@ -63,6 +66,7 @@ export function createGame(storage: Storage) {
   let last = performance.now()
   let raf = 0
   const timers: number[] = []
+  let stopTicker: (() => void) | null = null
 
   const publish = (): void => triggerRef(state)
   const save = (): void => saveGame(storage, state.value)
@@ -224,8 +228,8 @@ export function createGame(storage: Storage) {
     if (state.value.hands || state.value.act > 1) say(t.messages.resumed)
     hint()
     raf = requestAnimationFrame(frame)
-    // Onglet caché : le navigateur suspend l'animation, on avance à la seconde.
-    timers.push(window.setInterval(() => document.hidden && advance(), 1000))
+    // Onglet caché : le navigateur suspend l'animation, un Worker prend le relais pour garder le rythme.
+    stopTicker = startTicker(() => document.hidden && advance(), HIDDEN_STEP)
     timers.push(window.setInterval(save, 5000))
     // En capture : le son est prêt avant que le geste ne joue sa note.
     for (const type of GESTURES) addEventListener(type, sound.unlock, true)
@@ -235,6 +239,7 @@ export function createGame(storage: Storage) {
 
   function stop(): void {
     cancelAnimationFrame(raf)
+    stopTicker?.()
     timers.splice(0).forEach((t) => clearInterval(t))
     for (const type of GESTURES) removeEventListener(type, sound.unlock, true)
     removeEventListener('keydown', onKey)
