@@ -89,6 +89,16 @@ export function strumNotes(act: 1 | 2 | 3, loop: number): number[] {
   return [...chord, ...chord.map((f) => f * 2)]
 }
 
+/** Son de la surchauffe : montée et extinction en secondes, et filtre. */
+export const OVERHEAT = { attack: 0.6, release: 1.5, lowpass: 500, volume: 0.06 }
+
+/** La note de Refroidir dans l'accord en cours, descendue dans le grave. */
+export function overheatFreq(act: 1 | 2 | 3, loop: number): number {
+  let f = noteFreq('cool', act, loop)
+  while (f > 130) f /= 2
+  return f
+}
+
 export interface Voice {
   /** Retard après la note, en secondes. */
   delay: number
@@ -245,5 +255,26 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
     strumNotes(act, loop).forEach((freq, i) => note(ac!, tone.wave, freq, 0.03, start + i * 0.07, 1, 0, tone))
   }
 
-  return { enabled, toggle, unlock, blip, purchase, strum }
+  /** Note grave qui enfle puis s'éteint, le temps d'une surchauffe de `seconds`. */
+  function overheat(act: 1 | 2 | 3, loop: number, seconds: number): void {
+    if (!enabled.value || !ac) return
+    const { attack, release, lowpass, volume } = OVERHEAT
+    const at = ac.currentTime
+    const o = ac.createOscillator()
+    const filter = ac.createBiquadFilter()
+    const g = ac.createGain()
+    o.type = 'square'
+    o.frequency.value = overheatFreq(act, loop)
+    filter.type = 'lowpass'
+    filter.frequency.value = lowpass
+    g.gain.setValueAtTime(0, at)
+    g.gain.linearRampToValueAtTime(volume, at + attack)
+    g.gain.setValueAtTime(volume, at + seconds - release)
+    g.gain.linearRampToValueAtTime(0, at + seconds)
+    o.connect(filter).connect(g).connect(ac.destination)
+    o.start(at)
+    o.stop(at + seconds)
+  }
+
+  return { enabled, toggle, unlock, blip, purchase, strum, overheat }
 }

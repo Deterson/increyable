@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ECHO_FADE, ECHO_LOWPASS, ECHO_SPACING, LOOPS_PER_CHORD, PURCHASE_LENGTH, SHEPARD_FROM, TRACK_TONES, createSound, degreeFreq, envelope, noteFreq, purchaseNotes, purchaseVibrato, strumNotes, toneOf, voices } from './sound.ts'
+import { ECHO_FADE, ECHO_LOWPASS, ECHO_SPACING, LOOPS_PER_CHORD, PURCHASE_LENGTH, SHEPARD_FROM, TRACK_TONES, createSound, degreeFreq, envelope, noteFreq, overheatFreq, purchaseNotes, purchaseVibrato, strumNotes, toneOf, voices } from './sound.ts'
 
 // Fréquences des notes utilisées, en Hz.
 const HZ = {
@@ -97,6 +97,16 @@ describe('accord d’un renoncement', () => {
     expect(notes).toHaveLength(8)
     expect([...notes].sort((a, b) => a - b)).toEqual(notes)
     expect(notes).toContain(noteFreq('sell', 3, 2))
+  })
+})
+
+describe('son de la surchauffe', () => {
+  it('joue la note de Refroidir dans le grave', () => {
+    for (const [act, loop] of [[1, 0], [2, 2], [3, 6]] as const) {
+      const f = overheatFreq(act, loop)
+      expect(f).toBeLessThanOrEqual(130)
+      expect(Math.log2(noteFreq('cool', act, loop) / f) % 1).toBeCloseTo(0)
+    }
   })
 })
 
