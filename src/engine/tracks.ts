@@ -1,7 +1,7 @@
 import { CFG } from './balance.ts'
 import type { Action, Track } from './types.ts'
 
-export const ORDER: readonly Action[] = ['D', 'F', 'J', 'K']
+export const ORDER: readonly Action[] = ['extract', 'shape', 'sell', 'cool']
 
 export interface CellInfo {
   /** Même action déjà présente sur ce temps dans une piste précédente. */

@@ -26,11 +26,11 @@ const heat = computed(() =>
     </div>
     <div>
       Prix<strong>{{ priceNow }}</strong>
-      <i><b :style="{ width: S.dem * 100 + '%', background: 'var(--J)' }"></b></i>
+      <i><b :style="{ width: S.dem * 100 + '%', background: 'var(--sell)' }"></b></i>
     </div>
     <div v-if="!gone(S, 'heat')" :class="{ hot: S.heat > 80 }">
       Rendement à chaud<strong>{{ heat }}</strong>
-      <i><b :style="{ width: S.heat + '%', background: 'var(--D)' }"></b></i>
+      <i><b :style="{ width: S.heat + '%', background: 'var(--extract)' }"></b></i>
     </div>
   </div>
 </template>

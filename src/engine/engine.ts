@@ -37,16 +37,16 @@ function fire(S: GameState, k: Action, mult: number, src: 'track' | 'hand', ev: 
   const hm = 1 + S.heat / CFG.heatMax
   const y = CFG.factor.yield
   let out = 0
-  if (k === 'D') {
+  if (k === 'extract') {
     out = CFG.ext * Math.pow(y, lv(S, 'ext')) * mult * hm
     S.brut += out
   }
-  if (k === 'F') {
+  if (k === 'shape') {
     out = Math.min(S.brut, CFG.fac * Math.pow(y, lv(S, 'fac')) * mult * hm)
     S.brut -= out
     S.pieces += out
   }
-  if (k === 'J') {
+  if (k === 'sell') {
     const n = Math.min(S.pieces, CFG.ven * Math.pow(y, lv(S, 'ven')))
     const q = CFG.sens / Math.pow(y, lv(S, 'ven'))
     const g = (price(S) * mult * S.dem * (1 - Math.exp(-q * n))) / q
@@ -56,7 +56,7 @@ function fire(S: GameState, k: Action, mult: number, src: 'track' | 'hand', ev: 
     out = g * boost(S)
     gain(S, out)
   }
-  if (k === 'K') {
+  if (k === 'cool') {
     out = Math.min(S.heat, CFG.cool * mult)
     S.heat -= out
   }
@@ -134,9 +134,9 @@ export function tick(S: GameState, dt: number): GameEvent[] {
     if (!S.jam) {
       // Refroidir se débloque à la fin de la première surchauffe.
       ev.push({ type: 'unjam' })
-      if (!S.flags.K) {
-        S.flags.K = true
-        ev.push({ type: 'unlock', action: 'K' })
+      if (!S.flags.cool) {
+        S.flags.cool = true
+        ev.push({ type: 'unlock', action: 'cool' })
       }
     }
   }
@@ -170,7 +170,7 @@ export function tick(S: GameState, dt: number): GameEvent[] {
 
 /** Geste du joueur. Il profite de l'accord avec les pistes et s'enregistre si une piste est armée. */
 export function press(S: GameState, k: Action): Result {
-  if (S.jam || S.over || gone(S, 'pads') || (k === 'K' && !S.flags.K)) return NO
+  if (S.jam || S.over || gone(S, 'pads') || (k === 'cool' && !S.flags.cool)) return NO
   const ev: GameEvent[] = []
   const q = nearestStep(S)
   const set = new Set<Action>(analyse(S.tracks).col[q])
@@ -206,7 +206,7 @@ export function arm(S: GameState, i: number): Result {
 export function cycle(S: GameState, i: number, s: number): Result {
   const t = S.tracks[i]
   if (!lv(S, 'edit') || gone(S, 'rec') || S.rec || !t) return NO
-  const seq: Cell[] = [null, ...ORDER].filter((k) => k !== 'K' || S.flags.K)
+  const seq: Cell[] = [null, ...ORDER].filter((k) => k !== 'cool' || S.flags.cool)
   const n = seq[(seq.indexOf(t[s] ?? null) + 1) % seq.length]!
   if (!t[s] && t.filter(Boolean).length >= cap(S)) return { ok: false, events: [{ type: 'full' }] }
   t[s] = n

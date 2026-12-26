@@ -16,8 +16,8 @@ const HZ = {
   sol4: 392.0,
 }
 
-/** Les quatre notes de D, F, J, K à une boucle donnée. */
-const notes = (act: 1 | 2 | 3, loop: number): number[] => (['D', 'F', 'J', 'K'] as const).map((k) => noteFreq(k, act, loop))
+/** Les notes des quatre actions à une boucle donnée. */
+const notes = (act: 1 | 2 | 3, loop: number): number[] => (['extract', 'shape', 'sell', 'cool'] as const).map((k) => noteFreq(k, act, loop))
 
 const expectChord = (actual: number[], expected: number[]): void => {
   expect(actual).toHaveLength(4)

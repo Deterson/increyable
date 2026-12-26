@@ -4,10 +4,10 @@ import type { Action, GameState, GiveKey, UpgradeKey } from '../engine/index.ts'
 import { fmt, pct, times } from './format.ts'
 
 export const ACTION_NAMES: Record<Action, string> = {
-  D: 'Extraire',
-  F: 'Façonner',
-  J: 'Vendre',
-  K: 'Refroidir',
+  extract: 'Extraire',
+  shape: 'Façonner',
+  sell: 'Vendre',
+  cool: 'Refroidir',
 }
 
 export const UPGRADE_NAMES: Record<UpgradeKey, string> = {

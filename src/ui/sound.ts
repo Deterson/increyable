@@ -7,13 +7,13 @@ type Note = keyof typeof SEMITONES
 /** Fréquence d'une note, la 440 Hz étant le la de l'octave 4. */
 const hz = (note: Note, octave: number): number => 440 * 2 ** ((12 * (octave + 1) + SEMITONES[note] - 69) / 12)
 
-/** Les notes de D, F, J et K. */
+/** Les notes d'Extraire, Façonner, Vendre et Refroidir. */
 type Chord = Record<Action, number>
 const chord = (d: [Note, number], f: [Note, number], j: [Note, number], k: [Note, number]): Chord => ({
-  D: hz(...d),
-  F: hz(...f),
-  J: hz(...j),
-  K: hz(...k),
+  extract: hz(...d),
+  shape: hz(...f),
+  sell: hz(...j),
+  cool: hz(...k),
 })
 
 const DO_MI_SOL_SI = chord(['do', 3], ['mi', 3], ['sol', 3], ['si', 3])
@@ -55,7 +55,7 @@ export function createSound() {
     const o = ac.createOscillator()
     const g = ac.createGain()
     const t = ac.currentTime
-    o.type = k === 'D' ? 'triangle' : 'sine'
+    o.type = k === 'extract' ? 'triangle' : 'sine'
     o.frequency.value = noteFreq(k, act, loop)
     g.gain.setValueAtTime(0.0001, t)
     g.gain.exponentialRampToValueAtTime(0.09, t + 0.008)

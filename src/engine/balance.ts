@@ -11,7 +11,7 @@ export const CFG = {
   /** Multiplicateur d'une action répétée deux fois de suite sur une piste. */
   mono: 0.5,
   /** Chaleur ajoutée par action. */
-  heat: { D: 4, F: 5, J: 3, K: 0 } satisfies Record<Action, number>,
+  heat: { extract: 4, shape: 5, sell: 3, cool: 0 } satisfies Record<Action, number>,
   heatMax: 100,
   /** Chaleur maximale atteignable par un doublon, qui chauffe sans déclencher la surchauffe. */
   heatDup: 99,

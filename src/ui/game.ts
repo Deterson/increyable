@@ -3,6 +3,7 @@ import { inject, reactive, ref, shallowRef, triggerRef } from 'vue'
 import type { InjectionKey } from 'vue'
 import {
   CFG,
+  ORDER,
   arm,
   buy,
   check,
@@ -19,6 +20,7 @@ import {
 import type { Action, BuyKey, GameEvent, GameState, GiveKey, Result } from '../engine/index.ts'
 import { loadGame, saveGame } from '../save/index.ts'
 import { createSound } from './sound.ts'
+import { ACTION_KEYS, RECORD_KEY } from './keys.ts'
 import { MSG } from './text.ts'
 
 type Fire = Extract<GameEvent, { type: 'fire' }>
@@ -27,7 +29,6 @@ const MAX_TICK = 0.05
 const MAX_CATCH_UP = 1800
 const AUDIBLE_FIRES = 8
 const SILENCE_DELAY = 900
-const ACTIONS: Action[] = ['D', 'F', 'J', 'K']
 
 const newSeed = (): number => (Date.now() ^ Math.floor(Math.random() * 2 ** 31)) | 0
 
@@ -48,7 +49,7 @@ export function createGame(storage: Storage) {
     chordBase = state.value.loops
   }
   const lastFire = reactive<Partial<Record<Action, { out: number; mult: number }>>>({})
-  const hit = reactive<Record<Action, boolean>>({ D: false, F: false, J: false, K: false })
+  const hit = reactive<Record<Action, boolean>>({ extract: false, shape: false, sell: false, cool: false })
   let last = performance.now()
   let raf = 0
   const timers: number[] = []
@@ -192,11 +193,12 @@ export function createGame(storage: Storage) {
 
   function onKey(e: KeyboardEvent): void {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-    const k = e.key.toUpperCase()
-    if ((ACTIONS as string[]).includes(k)) {
-      play(k as Action)
-      flash(k as Action, 90)
-    } else if (k === 'R') armNext()
+    const key = e.key.toUpperCase()
+    const action = ORDER.find((a) => ACTION_KEYS[a] === key)
+    if (action) {
+      play(action)
+      flash(action, 90)
+    } else if (key === RECORD_KEY) armNext()
   }
 
   const onVisibility = (): void => {

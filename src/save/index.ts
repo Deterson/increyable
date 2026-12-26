@@ -2,11 +2,27 @@ import { fresh } from '../engine/index.ts'
 import type { GameState } from '../engine/index.ts'
 
 export const SAVE_KEY = 'boucles-save'
-export const SAVE_VERSION = 1
+export const SAVE_VERSION = 2
 
 /** Une migration par changement de format : elle fait passer de la version n à n + 1. */
 export type Migration = (state: Record<string, unknown>) => Record<string, unknown>
-export const MIGRATIONS: Record<number, Migration> = {}
+/** v1 nommait les actions d'après les touches du clavier. */
+const V1_ACTIONS: Record<string, string> = { D: 'extract', F: 'shape', J: 'sell', K: 'cool' }
+
+const renameCells = (track: unknown): unknown =>
+  Array.isArray(track) ? track.map((c) => (typeof c === 'string' ? (V1_ACTIONS[c] ?? c) : c)) : track
+
+export const MIGRATIONS: Record<number, Migration> = {
+  1: (s) => {
+    const state = { ...s }
+    if (Array.isArray(s.tracks)) state.tracks = s.tracks.map(renameCells)
+    const rec = s.rec as { c?: unknown } | null | undefined
+    if (rec) state.rec = { ...rec, c: renameCells(rec.c) }
+    const flags = s.flags as { K?: boolean; looped?: boolean } | undefined
+    if (flags) state.flags = { cool: !!flags.K, looped: !!flags.looped }
+    return state
+  },
+}
 
 interface Envelope {
   version: number

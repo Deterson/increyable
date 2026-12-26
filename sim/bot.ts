@@ -40,7 +40,7 @@ export interface Report {
 
 const DT = 0.05
 const LIMIT = 5400
-const POOL: Action[] = ['D', 'F', 'J', 'D', 'F', 'K']
+const POOL: Action[] = ['extract', 'shape', 'sell', 'extract', 'shape', 'cool']
 /** Ordre dans lequel le robot renonce. */
 const GIVE_ORDER: GiveKey[] = ['col', 'num', 'heat', 'pads', 'rec', 'shop', 'rep']
 const UPGRADE_KEYS = Object.keys(UPGRADES) as UpgradeKey[]
@@ -78,7 +78,7 @@ export function playGame(layout: Layout, seed: number): Report {
     n++
     // Au début, le robot joue à la main.
     if (!gone(S, 'pads') && S.act === 1 && S.tracks.length < 2 && n % 10 === 0 && S.heat < 75) {
-      press(S, S.pieces >= 4 ? 'J' : S.brut >= 2 ? 'F' : 'D')
+      press(S, S.pieces >= 4 ? 'sell' : S.brut >= 2 ? 'shape' : 'extract')
     }
     // Il réenregistre ses pistes toutes les 25 secondes tant qu'elles ne sont pas pleines.
     if (
@@ -94,7 +94,7 @@ export function playGame(layout: Layout, seed: number): Report {
 
     if (!S.tracks.length) {
       if (buy(S, 'rec').ok) {
-        S.flags.K = true
+        S.flags.cool = true
         mark('rec')
       }
     } else {

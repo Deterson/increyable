@@ -5,19 +5,20 @@ import { ORDER, gone } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { fmt, times } from '../format.ts'
 import { ACTION_NAMES } from '../text.ts'
+import { ACTION_KEYS } from '../keys.ts'
 import ActionGlyph from './ActionGlyph.vue'
 
 const game = useGame()
 const S = game.state
 
-const pads = computed(() => ORDER.filter((k) => k !== 'K' || S.value.flags.K))
+const pads = computed(() => ORDER.filter((k) => k !== 'cool' || S.value.flags.cool))
 
 function output(k: Action): string {
   const f = game.lastFire[k]
   if (!f) return ''
   if (f.out < 0.05) return 'à vide'
-  const n = k === 'J' && gone(S.value, 'num') ? '…' : fmt(f.out)
-  return (k === 'K' ? '−' : '+') + n + (f.mult > 1 ? ` (${times(f.mult)})` : '')
+  const n = k === 'sell' && gone(S.value, 'num') ? '…' : fmt(f.out)
+  return (k === 'cool' ? '−' : '+') + n + (f.mult > 1 ? ` (${times(f.mult)})` : '')
 }
 
 // La souris et le doigt jouent au contact ; le clavier passe par le clic (detail = 0).
@@ -41,7 +42,7 @@ const click = (e: MouseEvent, k: Action): void => {
       @click="click($event, k)"
     >
       <ActionGlyph :action="k" />
-      <kbd>{{ k }}</kbd>
+      <kbd>{{ ACTION_KEYS[k] }}</kbd>
       <span>{{ ACTION_NAMES[k] }}</span>
       <small>{{ output(k) }}</small>
     </button>

@@ -1,4 +1,4 @@
-export type Action = 'D' | 'F' | 'J' | 'K'
+export type Action = 'extract' | 'shape' | 'sell' | 'cool'
 export type Cell = Action | null
 export type Track = Cell[]
 
@@ -45,7 +45,7 @@ export interface Recording {
 
 export interface Flags {
   /** Refroidir est débloquée. */
-  K: boolean
+  cool: boolean
   /** Une piste a déjà été enregistrée. */
   looped: boolean
 }

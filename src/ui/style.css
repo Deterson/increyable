@@ -8,10 +8,10 @@
   /* Part de désaturation, de 0 à 100 %, qui grandit avec les renoncements. */
   --f: 0%;
   --rack: color-mix(in oklab, light-dark(#0b4f52, #0c3f42), #1c1c1c var(--f));
-  --D: color-mix(in oklab, #ff7b5c, #9a9a9a var(--f));
-  --F: color-mix(in oklab, #ffd449, #b5b5b5 var(--f));
-  --J: color-mix(in oklab, #ffffff, #d8d8d8 var(--f));
-  --K: color-mix(in oklab, #74cbff, #808080 var(--f));
+  --extract: color-mix(in oklab, #ff7b5c, #9a9a9a var(--f));
+  --shape: color-mix(in oklab, #ffd449, #b5b5b5 var(--f));
+  --sell: color-mix(in oklab, #ffffff, #d8d8d8 var(--f));
+  --cool: color-mix(in oklab, #74cbff, #808080 var(--f));
   --display: ui-rounded, "Segoe UI Variable Display", system-ui, sans-serif;
 }
 
@@ -63,7 +63,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 3px solid var(--D);
+  outline: 3px solid var(--extract);
   outline-offset: 2px;
 }
 
@@ -73,17 +73,17 @@ button:disabled {
   padding-inline: 16px;
 }
 
-[data-k="D"] {
-  --c: var(--D);
+[data-k="extract"] {
+  --c: var(--extract);
 }
-[data-k="F"] {
-  --c: var(--F);
+[data-k="shape"] {
+  --c: var(--shape);
 }
-[data-k="J"] {
-  --c: var(--J);
+[data-k="sell"] {
+  --c: var(--sell);
 }
-[data-k="K"] {
-  --c: var(--K);
+[data-k="cool"] {
+  --c: var(--cool);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -292,7 +292,7 @@ button:disabled {
 }
 
 .metrics .hot strong {
-  color: var(--D);
+  color: var(--extract);
 }
 
 .row {
@@ -383,13 +383,13 @@ button:disabled {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--D);
+  background: var(--extract);
 }
 
 .recbtn.arm {
-  background: var(--D);
+  background: var(--extract);
   color: #0a2b2d;
-  border-color: var(--D);
+  border-color: var(--extract);
 }
 
 .recbtn.arm::before {

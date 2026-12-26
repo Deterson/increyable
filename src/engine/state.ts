@@ -30,7 +30,7 @@ export function fresh(seed: number): GameState {
     own: 0,
     hist: [],
     rate: 0,
-    flags: { K: false, looped: false },
+    flags: { cool: false, looped: false },
     rec: null,
     lock: 0,
     over: false,

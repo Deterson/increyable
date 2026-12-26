@@ -52,7 +52,23 @@ describe('sauvegarde', () => {
     const S = decode(JSON.stringify({ version: 1, state: { cr: 5, tracks: [] } }))!
     expect(S.cr).toBe(5)
     expect(S.heat).toBe(0)
-    expect(S.flags).toEqual({ K: false, looped: false })
+    expect(S.flags).toEqual({ cool: false, looped: false })
+  })
+
+  it('renomme les actions d’une sauvegarde de version 1', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      state: {
+        cr: 5,
+        tracks: [['D', 'F', 'J', 'K', null]],
+        rec: { i: 0, left: 3, c: ['K', null, 'D'] },
+        flags: { K: true, looped: true },
+      },
+    })
+    const S = decode(raw)!
+    expect(S.tracks).toEqual([['extract', 'shape', 'sell', 'cool', null]])
+    expect(S.rec).toEqual({ i: 0, left: 3, c: ['cool', null, 'extract'] })
+    expect(S.flags).toEqual({ cool: true, looped: true })
   })
 
   it('passe par un stockage, et survit à un stockage cassé', () => {

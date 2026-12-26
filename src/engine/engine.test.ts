@@ -77,23 +77,23 @@ describe('aléatoire', () => {
 
 describe('analyse des pistes', () => {
   it('compte les actions différentes sur un même temps', () => {
-    const A = analyse([track({ 1: 'D' }), track({ 1: 'F' }), track({ 1: 'F' })])
-    expect(A.col[1]).toEqual(['D', 'F'])
+    const A = analyse([track({ 1: 'extract' }), track({ 1: 'shape' }), track({ 1: 'shape' })])
+    expect(A.col[1]).toEqual(['extract', 'shape'])
     expect(A.cells[2]![1]!.dup).toBe(true)
     expect(A.cells[1]![1]!.dup).toBe(false)
   })
 
   it('marque la même action deux fois de suite, en boucle', () => {
-    const A = analyse([track({ 2: 'D', 8: 'D' })])
+    const A = analyse([track({ 2: 'extract', 8: 'extract' })])
     expect(A.cells[0]![2]!.mono).toBe(true)
     expect(A.cells[0]![8]!.mono).toBe(true)
-    const B = analyse([track({ 2: 'D', 8: 'F' })])
+    const B = analyse([track({ 2: 'extract', 8: 'shape' })])
     expect(B.cells[0]![2]!.mono).toBe(false)
     expect(B.cells[0]![8]!.mono).toBe(false)
   })
 
   it('une action seule sur sa piste n’est jamais répétée', () => {
-    expect(analyse([track({ 3: 'D' })]).cells[0]![3]!.mono).toBe(false)
+    expect(analyse([track({ 3: 'extract' })]).cells[0]![3]!.mono).toBe(false)
   })
 
   it('le canon place des actions différentes à chaque temps', () => {
@@ -106,7 +106,7 @@ describe('résolution d’un temps', () => {
   it('accord : ×1,5 pour deux actions, ×2,2 pour trois, ×3 pour quatre', () => {
     for (const [n, m] of [[2, 1.5], [3, 2.2], [4, 3]] as const) {
       const S = fresh(1)
-      S.tracks = (['D', 'F', 'J', 'K'] as const).slice(0, n).map((k) => track({ 1: k }))
+      S.tracks = (['extract', 'shape', 'sell', 'cool'] as const).slice(0, n).map((k) => track({ 1: k }))
       S.brut = 100
       S.pieces = 100
       const out = fires(step(S))
@@ -117,23 +117,23 @@ describe('résolution d’un temps', () => {
 
   it('résout dans l’ordre Extraire, Façonner, Vendre, Refroidir', () => {
     const S = fresh(1)
-    S.tracks = [track({ 1: 'K' }), track({ 1: 'J' }), track({ 1: 'F' }), track({ 1: 'D' })]
-    expect(fires(step(S)).map((e) => e.action)).toEqual(['D', 'F', 'J', 'K'])
+    S.tracks = [track({ 1: 'cool' }), track({ 1: 'sell' }), track({ 1: 'shape' }), track({ 1: 'extract' })]
+    expect(fires(step(S)).map((e) => e.action)).toEqual(['extract', 'shape', 'sell', 'cool'])
   })
 
   it('doublon : une seule action compte, mais les deux chauffent', () => {
     const S = fresh(1)
-    S.tracks = [track({ 1: 'D' }), track({ 1: 'D' })]
+    S.tracks = [track({ 1: 'extract' }), track({ 1: 'extract' })]
     const out = fires(step(S))
     expect(out).toHaveLength(1)
     expect(out[0]!.mult).toBe(1)
     expect(S.brut).toBe(CFG.ext)
-    expect(S.heat).toBeCloseTo(2 * CFG.heat.D)
+    expect(S.heat).toBeCloseTo(2 * CFG.heat.extract)
   })
 
   it('répétition : moitié moins sur une piste qui répète la même action', () => {
     const S = fresh(1)
-    S.tracks = [track({ 1: 'D', 5: 'D' })]
+    S.tracks = [track({ 1: 'extract', 5: 'extract' })]
     const out = fires(step(S))
     expect(out[0]!.mult).toBe(CFG.mono)
     expect(S.brut).toBeCloseTo(CFG.ext * CFG.mono)
@@ -141,15 +141,15 @@ describe('résolution d’un temps', () => {
 
   it('la répétition et l’accord se combinent', () => {
     const S = fresh(1)
-    S.tracks = [track({ 1: 'D', 5: 'D' }), track({ 1: 'F' })]
+    S.tracks = [track({ 1: 'extract', 5: 'extract' }), track({ 1: 'shape' })]
     S.brut = 100
-    const d = fires(step(S)).find((e) => e.action === 'D')!
+    const d = fires(step(S)).find((e) => e.action === 'extract')!
     expect(d.mult).toBeCloseTo(CFG.accord[2]! * CFG.mono)
   })
 
   it('Façonner ne dépasse pas le brut disponible', () => {
     const S = fresh(1)
-    S.tracks = [track({ 1: 'F' })]
+    S.tracks = [track({ 1: 'shape' })]
     S.brut = 0.5
     step(S)
     expect(S.brut).toBe(0)
@@ -159,8 +159,8 @@ describe('résolution d’un temps', () => {
   it('compte les boucles et estime le gain sans les ventes à la main', () => {
     const S = fresh(1)
     S.pieces = 1000
-    S.tracks = [track({ 1: 'J' })]
-    press(S, 'J')
+    S.tracks = [track({ 1: 'sell' })]
+    press(S, 'sell')
     expect(S.own).toBe(0)
     steps(S, CFG.steps)
     expect(S.loops).toBe(1)
@@ -175,7 +175,7 @@ describe('chaleur', () => {
   it('multiplie le rendement jusqu’à presque ×2', () => {
     const S = fresh(1)
     S.heat = 50
-    const [e] = fires(press(S, 'D').events)
+    const [e] = fires(press(S, 'extract').events)
     expect(e!.out).toBeCloseTo(CFG.ext * 1.5)
   })
 
@@ -188,14 +188,14 @@ describe('chaleur', () => {
 
   it('surchauffe à 100 : tout s’arrête pendant cinq secondes', () => {
     const S = fresh(1)
-    S.tracks = [track({ 1: 'D' })]
+    S.tracks = [track({ 1: 'extract' })]
     S.heat = 97
-    const r = press(S, 'D')
+    const r = press(S, 'extract')
     expect(r.events.some((e) => e.type === 'jam')).toBe(true)
     expect(S.jam).toBe(CFG.jam)
     expect(S.heat).toBe(CFG.heatMax)
     expect(S.jams).toBe(1)
-    expect(press(S, 'D').ok).toBe(false)
+    expect(press(S, 'extract').ok).toBe(false)
     const brut = S.brut
     const ev = tick(S, CFG.jam - 0.01)
     expect(fires(ev)).toHaveLength(0)
@@ -203,15 +203,15 @@ describe('chaleur', () => {
     const end = tick(S, 0.02)
     expect(end.some((e) => e.type === 'unjam')).toBe(true)
     expect(S.heat).toBeLessThanOrEqual(CFG.jamFloor)
-    expect(press(S, 'D').ok).toBe(true)
+    expect(press(S, 'extract').ok).toBe(true)
   })
 
   it('Refroidir est verrouillée tant que le joueur ne l’a pas débloquée', () => {
     const S = fresh(1)
     S.heat = 30
-    expect(press(S, 'K').ok).toBe(false)
-    S.flags.K = true
-    const [e] = fires(press(S, 'K').events)
+    expect(press(S, 'cool').ok).toBe(false)
+    S.flags.cool = true
+    const [e] = fires(press(S, 'cool').events)
     expect(e!.out).toBe(CFG.cool)
     expect(S.heat).toBeCloseTo(30 - CFG.cool)
   })
@@ -219,30 +219,30 @@ describe('chaleur', () => {
   it('Refroidir se débloque à la fin de la première surchauffe', () => {
     const S = fresh(1)
     S.heat = 97
-    press(S, 'D')
-    expect(S.flags.K).toBe(false)
+    press(S, 'extract')
+    expect(S.flags.cool).toBe(false)
     tick(S, CFG.jam / 2)
-    expect(S.flags.K).toBe(false)
+    expect(S.flags.cool).toBe(false)
     const ev = tick(S, CFG.jam)
-    expect(S.flags.K).toBe(true)
-    expect(ev).toContainEqual({ type: 'unlock', action: 'K' })
+    expect(S.flags.cool).toBe(true)
+    expect(ev).toContainEqual({ type: 'unlock', action: 'cool' })
   })
 
   it('n’annonce le déblocage de Refroidir qu’une fois', () => {
     const S = fresh(1)
     S.heat = 97
-    press(S, 'D')
+    press(S, 'extract')
     tick(S, CFG.jam + 1)
     S.heat = 97
-    press(S, 'D')
+    press(S, 'extract')
     expect(tick(S, CFG.jam + 1).some((e) => e.type === 'unlock')).toBe(false)
   })
 
   it('Isolation réduit la chaleur de chaque action', () => {
     const S = fresh(1)
     S.ups.cool = 2
-    press(S, 'D')
-    expect(S.heat).toBeCloseTo(CFG.heat.D * CFG.factor.cool ** 2)
+    press(S, 'extract')
+    expect(S.heat).toBeCloseTo(CFG.heat.extract * CFG.factor.cool ** 2)
   })
 })
 
@@ -250,7 +250,7 @@ describe('vente', () => {
   it('chaque vente fait baisser le prix, qui remonte avec le temps', () => {
     const S = fresh(1)
     S.pieces = 1000
-    const [e] = fires(press(S, 'J').events)
+    const [e] = fires(press(S, 'sell').events)
     expect(e!.out).toBeGreaterThan(0)
     expect(S.pieces).toBe(1000 - CFG.ven)
     expect(S.dem).toBeLessThan(1)
@@ -262,7 +262,7 @@ describe('vente', () => {
 
   it('sans pièces, la vente ne rapporte rien', () => {
     const S = fresh(1)
-    const [e] = fires(press(S, 'J').events)
+    const [e] = fires(press(S, 'sell').events)
     expect(e!.out).toBe(0)
     expect(S.cr).toBe(0)
   })
@@ -279,12 +279,12 @@ describe('enregistrement', () => {
   it('enregistre à partir du premier geste et s’arrête après 16 temps', () => {
     const S = withRecorder()
     expect(arm(S, 0).ok).toBe(true)
-    press(S, 'D')
+    press(S, 'extract')
     expect(S.rec!.left).toBe(CFG.steps)
     const ev = steps(S, CFG.steps)
     expect(ev.some((e) => e.type === 'recorded')).toBe(true)
     expect(S.rec).toBeNull()
-    expect(S.tracks[0]![0]).toBe('D')
+    expect(S.tracks[0]![0]).toBe('extract')
     expect(S.flags.looped).toBe(true)
   })
 
@@ -293,7 +293,7 @@ describe('enregistrement', () => {
     arm(S, 0)
     const ev: GameEvent[] = []
     for (let i = 0; i < cap(S); i++) {
-      ev.push(...press(S, 'D').events)
+      ev.push(...press(S, 'extract').events)
       step(S)
     }
     expect(ev.some((e) => e.type === 'recorded')).toBe(true)
@@ -302,29 +302,29 @@ describe('enregistrement', () => {
 
   it('annuler garde l’ancienne piste', () => {
     const S = withRecorder()
-    S.tracks[0] = track({ 3: 'F' })
+    S.tracks[0] = track({ 3: 'shape' })
     arm(S, 0)
-    press(S, 'D')
+    press(S, 'extract')
     const r = arm(S, 0)
     expect(r.events).toEqual([{ type: 'cancel' }])
     expect(S.rec).toBeNull()
-    expect(S.tracks[0]).toEqual(track({ 3: 'F' }))
+    expect(S.tracks[0]).toEqual(track({ 3: 'shape' }))
   })
 
   it('l’ancienne piste se tait pendant qu’on la refait', () => {
     const S = withRecorder()
-    S.tracks[0] = track({ 1: 'D' })
+    S.tracks[0] = track({ 1: 'extract' })
     arm(S, 0)
     expect(fires(step(S))).toHaveLength(0)
   })
 
   it('un enregistrement vide ne remplace rien', () => {
     const S = withRecorder()
-    S.tracks[0] = track({ 3: 'F' })
+    S.tracks[0] = track({ 3: 'shape' })
     arm(S, 0)
     S.rec!.left = 1
     step(S)
-    expect(S.tracks[0]).toEqual(track({ 3: 'F' }))
+    expect(S.tracks[0]).toEqual(track({ 3: 'shape' }))
   })
 
   it('arme une piste qui existe, pas une autre', () => {
@@ -340,21 +340,21 @@ describe('Retouche', () => {
     expect(cycle(S, 0, 0).ok).toBe(false)
     S.ups.edit = 1
     cycle(S, 0, 0)
-    expect(S.tracks[0]![0]).toBe('D')
+    expect(S.tracks[0]![0]).toBe('extract')
     cycle(S, 0, 0)
     cycle(S, 0, 0)
-    expect(S.tracks[0]![0]).toBe('J')
+    expect(S.tracks[0]![0]).toBe('sell')
     cycle(S, 0, 0)
     expect(S.tracks[0]![0]).toBeNull()
-    S.flags.K = true
+    S.flags.cool = true
     for (let i = 0; i < 4; i++) cycle(S, 0, 0)
-    expect(S.tracks[0]![0]).toBe('K')
+    expect(S.tracks[0]![0]).toBe('cool')
   })
 
   it('refuse d’ajouter une action sur une piste pleine', () => {
     const S = fresh(1)
     S.ups.edit = 1
-    S.tracks = [track({ 0: 'D', 1: 'D', 2: 'D', 3: 'D' })]
+    S.tracks = [track({ 0: 'extract', 1: 'extract', 2: 'extract', 3: 'extract' })]
     const r = cycle(S, 0, 8)
     expect(r.ok).toBe(false)
     expect(r.events).toEqual([{ type: 'full' }])
@@ -428,7 +428,7 @@ describe('achats', () => {
   it('Extraction rapporte ×1,4 par niveau', () => {
     const S = fresh(1)
     S.ups.ext = 2
-    const [e] = fires(press(S, 'D').events)
+    const [e] = fires(press(S, 'extract').events)
     expect(e!.out).toBeCloseTo(CFG.ext * CFG.factor.yield ** 2)
   })
 
@@ -648,9 +648,9 @@ describe('acte 3 : les renoncements', () => {
   it('renoncer aux mains empêche tout geste', () => {
     const S = act3()
     S.cr = 1e12
-    expect(press(S, 'D').ok).toBe(true)
+    expect(press(S, 'extract').ok).toBe(true)
     giveUp(S, 'pads')
-    expect(press(S, 'D').ok).toBe(false)
+    expect(press(S, 'extract').ok).toBe(false)
   })
 
   it('renoncer à l’enregistreur annule l’enregistrement en cours et le verrouille', () => {
