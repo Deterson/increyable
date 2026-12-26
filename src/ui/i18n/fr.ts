@@ -11,6 +11,7 @@ export const fr = {
 
   title: 'Boucles',
   sound: { on: 'Son actif', off: 'Son coupé' },
+  settings: { title: 'Paramètres', restart: 'Recommencer', confirmRestart: 'Confirmer' },
 
   actions: { extract: 'Extraire', shape: 'Façonner', sell: 'Vendre', cool: 'Refroidir' },
   /** Résultat nul d'une action, sous son bouton. */

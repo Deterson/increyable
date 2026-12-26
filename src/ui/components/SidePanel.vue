@@ -5,6 +5,7 @@ import { useGame } from '../game.ts'
 import { fmt, pct } from '../format.ts'
 import { goalText } from '../text.ts'
 import { t } from '../i18n/index.ts'
+import SettingsMenu from './SettingsMenu.vue'
 
 const game = useGame()
 const S = game.state
@@ -38,5 +39,6 @@ const goal = computed(() => {
       <i><b :style="{ width: goal.width + '%' }"></b></i>
     </div>
     <p class="msg" aria-live="polite">{{ game.message.value }}</p>
+    <SettingsMenu />
   </aside>
 </template>

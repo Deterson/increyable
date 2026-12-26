@@ -49,7 +49,7 @@ Playwright n'est pas encore installé : à ajouter avec les premiers parcours.
 ## Interface
 
 - `src/ui/game.ts` : contrôleur. Il donne le temps au moteur (animation, et une fois par seconde quand l'onglet est caché), relaie les commandes, sauvegarde toutes les 5 s, joue le son et lit le clavier (lettres dans `src/ui/keys.ts`). L'état du moteur est dans un `shallowRef` republié à chaque image.
-- `src/ui/components/` : un composant par zone (en-tête, machine, pistes, pads, agents, renoncements, améliorations, fin). `LabTools.vue` (vitesse, saut à un acte, effacement) n'existe qu'en développement.
+- `src/ui/components/` : un composant par zone (en-tête, machine, pistes, pads, agents, renoncements, améliorations, paramètres, fin). `LabTools.vue` (vitesse, saut à un acte, effacement) n'existe qu'en développement.
 - `src/ui/i18n/fr.ts` : tous les textes du jeu, repris du prototype (messages de découverte, descriptions des améliorations et des renoncements, règles sous les pistes). Aucun texte visible ailleurs. `src/ui/text.ts` les compose avec l’état et `balance.ts`, d’où viennent les nombres cités. Le contrôleur transforme les événements du moteur en messages (`announce` dans `game.ts`). Le jeu assume ces textes d'aide, malgré la règle générale « pas de texte explicatif ».
 - `src/ui/style.css` : thème clair et sombre, couleurs qui se désaturent avec les renoncements (`--f`).
 - `src/save/` : sauvegarde versionnée dans `localStorage` (`boucles-save`). Un changement du format de `GameState` demande une entrée dans `MIGRATIONS` et un test.
