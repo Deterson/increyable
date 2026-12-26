@@ -17,6 +17,17 @@ export function fmt(x: number): string {
   return x.toLocaleString('fr', { maximumFractionDigits: x < 10 ? 1 : 0 })
 }
 
+/** Durée à la dixième de seconde : 47,3 s, 12 min 05,3 s, 1 h 02 min 05,3 s. */
+export function duration(seconds: number): string {
+  const tenths = Math.max(0, Math.floor(seconds * 10))
+  const s = ((tenths % 600) / 10).toFixed(1).replace('.', ',')
+  const m = Math.floor(tenths / 600) % 60
+  const h = Math.floor(tenths / 36000)
+  if (h) return `${h} h ${String(m).padStart(2, '0')} min ${s.padStart(4, '0')} s`
+  if (m) return `${m} min ${s.padStart(4, '0')} s`
+  return `${s} s`
+}
+
 export const pct = (x: number): string => Math.round(x * 100) + ' %'
 
 export const times = (x: number): string => '×' + x.toLocaleString('fr', { maximumFractionDigits: 1 })

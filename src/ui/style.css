@@ -680,6 +680,11 @@ button:disabled {
   font-size: clamp(34px, 8vw, 52px);
 }
 
+.end .time {
+  font-size: clamp(28px, 6vw, 40px);
+  font-weight: 700;
+}
+
 .end dl {
   display: flex;
   flex-wrap: wrap;

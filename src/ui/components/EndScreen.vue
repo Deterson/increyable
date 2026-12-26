@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useGame } from '../game.ts'
+import { duration } from '../format.ts'
 
 const game = useGame()
 const S = game.state
@@ -8,7 +9,7 @@ const S = game.state
 const summary = computed(() => {
   const s = S.value
   const n = (x: number): string => x.toLocaleString('fr')
-  return `${n(s.loops)} boucles, ${n(s.hands)} gestes à la main, ${s.jams} surchauffe${s.jams > 1 ? 's' : ''}, ${Math.max(1, Math.round(s.t / 60))} minutes de jeu.`
+  return `${n(s.loops)} boucles, ${n(s.hands)} gestes à la main, ${s.jams} surchauffe${s.jams > 1 ? 's' : ''}.`
 })
 </script>
 
@@ -16,6 +17,7 @@ const summary = computed(() => {
   <section class="end">
     <template v-if="S.over">
       <div class="big over">Silence.</div>
+      <div class="big time">{{ duration(S.t) }}</div>
       <p>{{ summary }}</p>
       <button class="ghost" @click="game.restart()">Recommencer</button>
     </template>
