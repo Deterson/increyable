@@ -652,9 +652,30 @@ button:disabled {
   background: var(--accent);
 }
 
-/* Recadrage : vif jusqu'à l'ancienne efficacité, atténué sur la part regagnée. */
+/* Recadrage : plein jusqu'à l'ancienne efficacité, hachuré sur la part regagnée. */
 .ag i.fixed b {
-  background: linear-gradient(to right, var(--accent) var(--before), color-mix(in oklab, var(--accent) 40%, var(--line)) var(--before));
+  background:
+    linear-gradient(to right, var(--accent) var(--before), transparent var(--before)),
+    repeating-linear-gradient(135deg, color-mix(in oklab, var(--accent) 55%, var(--line)) 0 5px, var(--line) 5px 10px);
+}
+
+/* Les deux affichages se superposent le temps du fondu. */
+.gauge {
+  display: grid;
+}
+
+.gauge > * {
+  grid-area: 1 / 1;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.5s;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 
 .ag small {

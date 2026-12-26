@@ -51,7 +51,7 @@ export const CFG = {
   attEvery: 9,
   attCost: { check: 1, fix: 2, spread: 2 },
   /** Secondes pendant lesquelles la vraie efficacité reste affichée. */
-  known: { check: 12, fix: 4 },
+  known: { check: 12, fix: 3 },
   /** Dérive de base, par seconde. */
   drift: 0.0035,
   driftBase: 0.4,

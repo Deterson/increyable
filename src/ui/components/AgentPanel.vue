@@ -52,9 +52,14 @@ const onAuto = (e: Event): void => game.setAuto(+(e.target as HTMLInputElement).
     <div class="list agl">
       <div v-for="a in agents" :key="a.i" class="ag">
         <span>{{ a.name }}</span>
-        <div>
-          <i :class="{ v: a.known, fixed: a.fixed }"><b :style="{ width: a.width + '%', '--before': a.before }"></b></i>
-          <small :class="{ fixed: a.fixed }">{{ a.label }}</small>
+        <!-- La fin d'un recadrage se fond dans l'affichage habituel ; son début est immédiat. -->
+        <div class="gauge">
+          <Transition :name="a.fixed ? '' : 'fade'">
+            <div :key="a.fixed ? 'fixed' : 'now'">
+              <i :class="{ v: a.known, fixed: a.fixed }"><b :style="{ width: a.width + '%', '--before': a.before }"></b></i>
+              <small :class="{ fixed: a.fixed }">{{ a.label }}</small>
+            </div>
+          </Transition>
         </div>
         <button :disabled="S.att < CFG.attCost.check" @click="game.check(a.i)">{{ t.agents.check(CFG.attCost.check) }}</button>
         <button :disabled="S.att < CFG.attCost.fix" @click="game.fix(a.i)">{{ t.agents.fix(CFG.attCost.fix) }}</button>
