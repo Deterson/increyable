@@ -104,7 +104,7 @@ export interface GameState {
 }
 
 export type GameEvent =
-  | { type: 'fire'; action: Action; out: number; mult: number; src: 'track' | 'hand' }
+  | { type: 'fire'; action: Action; out: number; mult: number; src: 'track' | 'hand'; track?: number }
   | { type: 'step' }
   | { type: 'jam' }
   | { type: 'unjam' }

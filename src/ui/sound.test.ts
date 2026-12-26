@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ECHO_FADE, LOOPS_PER_CHORD, noteFreq, voices } from './sound.ts'
+import { ECHO_FADE, LOOPS_PER_CHORD, TRACK_TONES, noteFreq, toneOf, voices } from './sound.ts'
 
 // Fréquences des notes utilisées, en Hz.
 const HZ = {
@@ -26,6 +26,17 @@ const expectChord = (actual: number[], expected: number[]): void => {
 
 const DO_MI_SOL_SI = [HZ.do3, HZ.mi3, HZ.sol3, HZ.si3]
 const FA_LA_DO_MI = [HZ.fa3, HZ.la3, HZ.do4, HZ.mi4]
+
+describe('son des pistes', () => {
+  it('quatre pistes, quatre sons différents', () => {
+    expect(new Set(TRACK_TONES.map((t) => JSON.stringify(t))).size).toBe(4)
+  })
+
+  it('un geste à la main sonne comme la première piste', () => {
+    expect(toneOf()).toBe(TRACK_TONES[0])
+    expect(toneOf(2)).toBe(TRACK_TONES[2])
+  })
+})
 
 describe('échos en triolet', () => {
   it('aucun avant l’acte 3', () => {

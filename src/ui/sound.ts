@@ -57,6 +57,28 @@ export function voices(act: 1 | 2 | 3, renounced: number, beat: number): Voice[]
   return Array.from({ length: 1 + echoes }, (_, i) => ({ delay: (i * beat) / 3, level: ECHO_FADE ** i }))
 }
 
+/** Ce qui distingue le son d'une piste. */
+export interface Tone {
+  /** Désaccord, en centièmes de demi-ton. */
+  detune: number
+  /** Montée du son, en secondes. */
+  attack: number
+  /** Durée du son, 1 = normale. */
+  length: number
+  /** Volume d'une harmonique à l'octave, 0 = aucune. */
+  shine: number
+}
+
+/** Une entrée par piste, dans l'ordre. Une note jouée à la main sonne comme la première. */
+export const TRACK_TONES: Tone[] = [
+  { detune: 0, attack: 0.008, length: 1, shine: 0 },
+  { detune: 6, attack: 0.014, length: 1.15, shine: 0.06 },
+  { detune: -6, attack: 0.004, length: 0.85, shine: 0.1 },
+  { detune: 3, attack: 0.025, length: 1.3, shine: 0.03 },
+]
+
+export const toneOf = (track?: number): Tone => TRACK_TONES[track ?? 0] ?? TRACK_TONES[0]!
+
 export function createSound() {
   const enabled = ref(false)
   let ac: AudioContext | null = null
@@ -69,21 +91,30 @@ export function createSound() {
     }
   }
 
-  function blip(k: Action, mult: number, act: 1 | 2 | 3, loop: number, echo: Voice[]): void {
+  /** Un oscillateur et son enveloppe. */
+  function note(ctx: AudioContext, shape: OscillatorType, freq: number, peak: number, at: number, length: number, tone: Tone): void {
+    const o = ctx.createOscillator()
+    const g = ctx.createGain()
+    o.type = shape
+    o.frequency.value = freq
+    o.detune.value = tone.detune
+    g.gain.setValueAtTime(0.0001, at)
+    g.gain.exponentialRampToValueAtTime(peak, at + tone.attack)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + length)
+    o.connect(g).connect(ctx.destination)
+    o.start(at)
+    o.stop(at + length + 0.05)
+  }
+
+  function blip(k: Action, mult: number, act: 1 | 2 | 3, loop: number, echo: Voice[], tone: Tone): void {
     if (!enabled.value || !ac) return
     const freq = noteFreq(k, act, loop)
+    const shape = k === 'extract' ? 'triangle' : 'sine'
+    const length = (0.22 + 0.08 * mult) * tone.length
     for (const { delay, level } of echo) {
-      const o = ac.createOscillator()
-      const g = ac.createGain()
-      const t = ac.currentTime + delay
-      o.type = k === 'extract' ? 'triangle' : 'sine'
-      o.frequency.value = freq
-      g.gain.setValueAtTime(0.0001, t)
-      g.gain.exponentialRampToValueAtTime(0.09 * level, t + 0.008)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22 + 0.08 * mult)
-      o.connect(g).connect(ac.destination)
-      o.start(t)
-      o.stop(t + 0.6)
+      const at = ac.currentTime + delay
+      note(ac, shape, freq, 0.09 * level, at, length, tone)
+      if (tone.shine) note(ac, 'sine', freq * 2, 0.09 * level * tone.shine, at, length, tone)
     }
   }
 

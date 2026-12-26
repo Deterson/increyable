@@ -35,7 +35,9 @@ function gain(S: GameState, x: number): void {
 
 const heatOf = (S: GameState, k: Action): number => CFG.heat[k] * Math.pow(CFG.factor.cool, lv(S, 'cool'))
 
-function fire(S: GameState, k: Action, mult: number, src: 'track' | 'hand', ev: GameEvent[]): void {
+/** `track` : la piste qui joue, absente pour un geste à la main. */
+function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: number): void {
+  const src = track === undefined ? 'hand' : 'track'
   const hm = 1 + S.heat / CFG.heatMax
   const y = CFG.factor.yield
   let out = 0
@@ -69,7 +71,7 @@ function fire(S: GameState, k: Action, mult: number, src: 'track' | 'hand', ev: 
     S.jams++
     ev.push({ type: 'jam' })
   }
-  ev.push({ type: 'fire', action: k, out, mult, src })
+  ev.push({ type: 'fire', action: k, out, mult, src, track })
 }
 
 function endRec(S: GameState, ev: GameEvent[]): void {
@@ -98,15 +100,15 @@ function doStep(S: GameState, ev: GameEvent[]): void {
     const tr = S.tracks.map((t, i) => (S.rec && S.rec.i === i ? emptyTrack() : t))
     const A = analyse(tr, waived(S))
     const m = accordMult(S, A.col[S.step]!.length)
-    const todo: [Action, CellInfo][] = []
+    const todo: [Action, CellInfo, number][] = []
     tr.forEach((t, i) => {
       const k = t[S.step]
-      if (k) todo.push([k, A.cells[i]![S.step]!])
+      if (k) todo.push([k, A.cells[i]![S.step]!, i])
     })
     todo.sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]))
-    for (const [k, c] of todo) {
+    for (const [k, c, i] of todo) {
       if (S.jam) break
-      fire(S, k, m * (c.mono ? CFG.mono : 1), 'track', ev)
+      fire(S, k, m * (c.mono ? CFG.mono : 1), ev, i)
     }
   }
   ev.push({ type: 'step' })
@@ -185,7 +187,7 @@ export function press(S: GameState, k: Action): Result {
       if (R.c.filter(Boolean).length >= cap(S)) endRec(S, ev)
     }
   }
-  fire(S, k, accordMult(S, set.size), 'hand', ev)
+  fire(S, k, accordMult(S, set.size), ev)
   return done(ev)
 }
 

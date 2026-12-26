@@ -126,6 +126,13 @@ describe('résolution d’un temps', () => {
     expect(fires(press(S, 'shape').events)[0]!.mult).toBe(CFG.accord[2])
   })
 
+  it('chaque action dit de quelle piste elle vient, sauf à la main', () => {
+    const S = fresh(1)
+    S.tracks = [track({ 1: 'shape' }), emptyTrack(), track({ 1: 'extract' })]
+    expect(fires(step(S)).map((e) => [e.action, e.track])).toEqual([['extract', 2], ['shape', 0]])
+    expect(fires(press(S, 'extract').events)[0]!.track).toBeUndefined()
+  })
+
   it('résout dans l’ordre Extraire, Façonner, Vendre, Refroidir', () => {
     const S = fresh(1)
     S.tracks = [track({ 1: 'cool' }), track({ 1: 'sell' }), track({ 1: 'shape' }), track({ 1: 'extract' })]

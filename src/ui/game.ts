@@ -23,7 +23,7 @@ import {
 } from '../engine/index.ts'
 import type { Action, BuyKey, GameEvent, GameState, GiveKey, Result } from '../engine/index.ts'
 import { loadGame, saveGame } from '../save/index.ts'
-import { createSound, voices } from './sound.ts'
+import { createSound, toneOf, voices } from './sound.ts'
 import { pct, times } from './format.ts'
 import { t } from './i18n/index.ts'
 import { ACTION_KEYS, RECORD_KEY, hasKeyboard } from './keys.ts'
@@ -81,7 +81,7 @@ export function createGame(storage: Storage) {
       lastFire[e.action] = { out: e.out, mult: e.mult }
       if (!audible) continue
       if (e.src === 'track') flash(e.action, 110)
-      sound.blip(e.action, e.mult, S.act, S.loops - chordBase, echo)
+      sound.blip(e.action, e.mult, S.act, S.loops - chordBase, echo, toneOf(e.track))
     }
   }
 
