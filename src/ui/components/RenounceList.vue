@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { GIVE_KEYS, canAfford, giveCost, gone } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { fmt } from '../format.ts'
-import { GIVE_INTRO, GIVE_NAMES, giveText } from '../text.ts'
+import { giveText } from '../text.ts'
+import { t } from '../i18n/index.ts'
 
 const game = useGame()
 const S = game.state
@@ -14,7 +15,7 @@ const items = computed(() => {
   const state = canAfford(s, c)
   return GIVE_KEYS.filter((k) => !gone(s, k)).map((k) => ({
     k,
-    name: GIVE_NAMES[k],
+    name: t.renounce.names[k],
     text: giveText(k),
     cost: fmt(c),
     state,
@@ -24,8 +25,8 @@ const items = computed(() => {
 
 <template>
   <section>
-    <h2>Renoncer</h2>
-    <p class="facts">{{ GIVE_INTRO }}</p>
+    <h2>{{ t.renounce.title }}</h2>
+    <p class="facts">{{ t.renounce.intro }}</p>
     <div class="list">
       <button
         v-for="it in items"

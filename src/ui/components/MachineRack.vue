@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { CFG, GIVE_KEYS, gone } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
-import { REC_BUTTON } from '../text.ts'
+import { t } from '../i18n/index.ts'
 import ActionPads from './ActionPads.vue'
 import MetricsBar from './MetricsBar.vue'
 import TrackGrid from './TrackGrid.vue'
@@ -19,7 +19,7 @@ const jam = computed(() => S.value.jam > 0 && !gone(S.value, 'heat'))
     <div class="w">
       <MetricsBar v-if="!finale" />
       <button v-if="!S.tracks.length" class="buyrec" :class="{ ok: S.cr >= CFG.rec }" @click="game.buy('rec')">
-        {{ REC_BUTTON(S.cr >= CFG.rec) }}
+        {{ (S.cr >= CFG.rec ? t.recorder.install : t.recorder.price)(CFG.rec) }}
       </button>
       <TrackGrid />
       <ActionPads v-if="!gone(S, 'pads')" />

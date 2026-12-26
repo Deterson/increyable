@@ -3,9 +3,12 @@ import { inject, reactive, ref, shallowRef, triggerRef } from 'vue'
 import type { InjectionKey } from 'vue'
 import {
   CFG,
+  GIVE_BOOST,
+  GIVE_KEYS,
   ORDER,
   arm,
   buy,
+  cap,
   check,
   cycle,
   fix,
@@ -20,8 +23,9 @@ import {
 import type { Action, BuyKey, GameEvent, GameState, GiveKey, Result } from '../engine/index.ts'
 import { loadGame, saveGame } from '../save/index.ts'
 import { createSound } from './sound.ts'
+import { pct, times } from './format.ts'
+import { t } from './i18n/index.ts'
 import { ACTION_KEYS, RECORD_KEY, hasKeyboard } from './keys.ts'
-import { MSG } from './text.ts'
 
 type Fire = Extract<GameEvent, { type: 'fire' }>
 
@@ -88,9 +92,9 @@ export function createGame(storage: Storage) {
   /** Premier message du jeu, ou rappel de la prochaine étape. */
   function hint(): void {
     const S = state.value
-    const keys = [ACTION_KEYS.extract, ACTION_KEYS.shape, ACTION_KEYS.sell]
-    if (!S.hands && !S.tracks.length) say(MSG.start(keyboard ? keys : null))
-    else if (S.tracks.length && !S.flags.looped && !S.rec) say(MSG.record(keyLabel(RECORD_KEY)))
+    const keys = [ACTION_KEYS.extract, ACTION_KEYS.shape, ACTION_KEYS.sell] as [string, string, string]
+    if (!S.hands && !S.tracks.length) say(t.messages.start(keyboard ? keys : null))
+    else if (S.tracks.length && !S.flags.looped && !S.rec) say(t.messages.record(keyLabel(RECORD_KEY), CFG.steps))
   }
 
   /** Transforme les événements du moteur en messages ; le dernier l'emporte. */
@@ -99,48 +103,49 @@ export function createGame(storage: Storage) {
     for (const e of events) {
       switch (e.type) {
         case 'jam':
-          say(MSG.jam)
+          say(t.messages.jam)
           break
         case 'unlock':
-          say(MSG.unlockCool(keyLabel(ACTION_KEYS.cool)))
+          say(t.messages.coolUnlocked(keyLabel(ACTION_KEYS.cool)))
           break
         case 'arm':
-          say(MSG.arm(S, e.track))
+          say(t.messages.armed(e.track + 1, cap(S)))
           break
         case 'cancel':
-          say(MSG.cancel)
+          say(t.messages.cancelled)
           break
         case 'recorded':
-          say(MSG.recorded(e.track))
+          say(t.messages.recorded(e.track + 1))
           break
         case 'full':
-          say(MSG.full(S))
+          say(t.messages.trackFull(cap(S)))
           break
         case 'noBase':
-          say(MSG.noBase)
+          say(t.messages.noBase)
           break
         case 'refused':
-          say(MSG.refused)
+          say(t.messages.refused)
           break
         case 'check':
           delete fixedFrom[e.agent]
-          say(MSG.check(S, e.agent))
+          say(t.messages.checked(t.agents.names[e.agent]!, pct(S.agents[e.agent]!.e)))
           break
         case 'fix':
           fixedFrom[e.agent] = e.was
           break
         case 'spread':
-          say(MSG.spread)
+          say(t.messages.spread)
           break
         case 'give':
-          say(MSG.give(S, e.key))
+          // Après le dernier renoncement, l'écran de fin se passe de message.
+          say(S.gave.length < GIVE_KEYS.length ? t.messages.gaveUp(t.renounce.names[e.key], times(GIVE_BOOST[e.key])) : '')
           break
         case 'buy':
           if (e.key === 'rec') hint()
-          else if (e.key === 'piste') say(S.tracks.length === 2 ? MSG.twoTracks : MSG.trackAdded(S.tracks.length))
-          else if (e.key === 'edit') say(MSG.edit)
-          else if (e.key === 'deleg') say(MSG.deleg)
-          else if (e.key === 'renon') say(MSG.renon)
+          else if (e.key === 'piste') say(S.tracks.length === 2 ? t.messages.twoTracks : t.messages.trackAdded(S.tracks.length))
+          else if (e.key === 'edit') say(t.messages.edit)
+          else if (e.key === 'deleg') say(t.messages.delegated)
+          else if (e.key === 'renon') say(t.messages.renouncing)
           break
       }
     }
@@ -189,7 +194,7 @@ export function createGame(storage: Storage) {
     const S = state.value
     if (r.ok && !recHinted && S.cr >= CFG.rec && !S.tracks.length) {
       recHinted = true
-      say(MSG.affordRec)
+      say(t.messages.canAffordRecorder)
     }
     return r
   }
@@ -210,7 +215,7 @@ export function createGame(storage: Storage) {
 
   function start(): void {
     last = performance.now()
-    if (state.value.hands || state.value.act > 1) say(MSG.resumed)
+    if (state.value.hands || state.value.act > 1) say(t.messages.resumed)
     hint()
     raf = requestAnimationFrame(frame)
     // Onglet caché : le navigateur suspend l'animation, on avance à la seconde.
@@ -280,7 +285,7 @@ export function createGame(storage: Storage) {
     },
     stopAll,
     restart: () => replace(fresh(newSeed())),
-    jump: (act: 2 | 3) => replace(jumpTo(act, newSeed()), act === 2 ? MSG.jump2 : MSG.jump3),
+    jump: (act: 2 | 3) => replace(jumpTo(act, newSeed()), act === 2 ? t.messages.act2 : t.messages.act3),
   }
 }
 

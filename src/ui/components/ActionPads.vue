@@ -4,7 +4,7 @@ import type { Action } from '../../engine/index.ts'
 import { ORDER, gone } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { fmt, times } from '../format.ts'
-import { ACTION_NAMES } from '../text.ts'
+import { t } from '../i18n/index.ts'
 import { ACTION_KEYS } from '../keys.ts'
 import ActionGlyph from './ActionGlyph.vue'
 
@@ -16,7 +16,7 @@ const pads = computed(() => ORDER.filter((k) => k !== 'cool' || S.value.flags.co
 function output(k: Action): string {
   const f = game.lastFire[k]
   if (!f) return ''
-  if (f.out < 0.05) return 'à vide'
+  if (f.out < 0.05) return t.noOutput
   const n = k === 'sell' && gone(S.value, 'num') ? '…' : fmt(f.out)
   return (k === 'cool' ? '−' : '+') + n + (f.mult > 1 ? ` (${times(f.mult)})` : '')
 }
@@ -43,7 +43,7 @@ const click = (e: MouseEvent, k: Action): void => {
     >
       <ActionGlyph :action="k" />
       <kbd v-if="game.keyboard">{{ ACTION_KEYS[k] }}</kbd>
-      <span>{{ ACTION_NAMES[k] }}</span>
+      <span>{{ t.actions[k] }}</span>
       <small>{{ output(k) }}</small>
     </button>
   </div>

@@ -4,7 +4,8 @@ import { UPGRADES, avail, canAfford, cost, lv } from '../../engine/index.ts'
 import type { UpgradeKey } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { fmt } from '../format.ts'
-import { SHOP_EMPTY, UPGRADE_DESCRIPTIONS, UPGRADE_NAMES } from '../text.ts'
+import { upgradeText } from '../text.ts'
+import { t } from '../i18n/index.ts'
 
 const game = useGame()
 const S = game.state
@@ -20,8 +21,8 @@ const items = computed(() => {
       const level = lv(s, k)
       return {
         k,
-        name: UPGRADE_NAMES[k] + (level > 0 && k !== 'piste' ? ` ${level}` : ''),
-        text: UPGRADE_DESCRIPTIONS[k],
+        name: t.shop.names[k] + (level > 0 && k !== 'piste' ? ` ${level}` : ''),
+        text: upgradeText(k),
         cost: fmt(c),
         pivot: !!UPGRADES[k].pivot,
         state: canAfford(s, c),
@@ -32,7 +33,7 @@ const items = computed(() => {
 
 <template>
   <section class="shop wide">
-    <h2>Améliorations</h2>
+    <h2>{{ t.shop.title }}</h2>
     <div class="list">
       <button
         v-for="it in items"
@@ -45,7 +46,7 @@ const items = computed(() => {
         <small>{{ it.text }}</small>
         <em>{{ it.cost }}</em>
       </button>
-      <p v-if="!items.length" class="facts">{{ SHOP_EMPTY }}</p>
+      <p v-if="!items.length" class="facts">{{ t.shop.empty }}</p>
     </div>
   </section>
 </template>

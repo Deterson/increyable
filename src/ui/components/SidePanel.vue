@@ -4,6 +4,7 @@ import { err, gone, nextGoal, shown } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { fmt, pct } from '../format.ts'
 import { goalText } from '../text.ts'
+import { t } from '../i18n/index.ts'
 
 const game = useGame()
 const S = game.state
@@ -15,10 +16,10 @@ const credits = computed(() => {
 
 const rate = computed(() => {
   const s = S.value
-  if (gone(s, 'num')) return 'crédits'
+  if (gone(s, 'num')) return t.credits.unit
   const e = err(s)
   const r = s.act < 2 ? s.rate : s.rate * (1 - s.nz * e)
-  return `crédits${e ? ' à ± ' + pct(e) : ''}, ${fmt(r)} par seconde`
+  return t.credits.perSecond(e ? t.credits.approximate(pct(e)) : t.credits.unit, fmt(r))
 })
 
 const goal = computed(() => {

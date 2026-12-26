@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { analyse, gone, lv } from '../../engine/index.ts'
+import type { Cell } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
-import { ACTION_NAMES, rulesText } from '../text.ts'
+import { rulesText } from '../text.ts'
+import { t } from '../i18n/index.ts'
 import ActionGlyph from './ActionGlyph.vue'
 
 const game = useGame()
@@ -29,8 +31,10 @@ const rules = computed(() => rulesText(S.value))
 const accord = computed(() => analyse(S.value.tracks).col.map((c) => c.length))
 const HEIGHTS = [2, 2, 7, 12, 18]
 
-const label = (track: number, at: number, k: string | null): string =>
-  `Piste ${track + 1}, temps ${at + 1} : ${k && !colorless.value ? ACTION_NAMES[k as keyof typeof ACTION_NAMES] : k ? 'action' : 'vide'}`
+function label(track: number, at: number, k: Cell): string {
+  const content = !k ? t.tracks.empty : colorless.value ? t.tracks.hiddenAction : t.actions[k]
+  return t.tracks.cell(track + 1, at + 1, content)
+}
 </script>
 
 <template>
@@ -40,7 +44,7 @@ const label = (track: number, at: number, k: string | null): string =>
         class="recbtn"
         :class="{ arm: r.rec }"
         :style="gone(S, 'rec') ? { visibility: 'hidden' } : undefined"
-        :aria-label="`${r.rec ? 'Annuler' : 'Enregistrer'} la piste ${r.i + 1}`"
+        :aria-label="(r.rec ? t.tracks.cancel : t.tracks.record)(r.i + 1)"
         @click="game.arm(r.i)"
       >
         {{ r.i + 1 }}
@@ -61,7 +65,7 @@ const label = (track: number, at: number, k: string | null): string =>
       </div>
     </div>
     <div v-if="S.tracks.length > 1" class="row accord">
-      <span>Accord</span>
+      <span>{{ t.tracks.accord }}</span>
       <div class="cells">
         <b v-for="(n, at) in accord" :key="at" :class="{ x: n > 1 }" :style="{ height: HEIGHTS[n] + 'px' }"></b>
       </div>
