@@ -3,6 +3,7 @@ import {
   CFG,
   GIVE_BOOST,
   GIVE_KEYS,
+  JUMP,
   analyse,
   arm,
   avail,
@@ -693,7 +694,7 @@ describe('acte 3 : les renoncements', () => {
     const S = act3()
     expect(S.act).toBe(3)
     expect(S.agents).toHaveLength(6)
-    expect(S.cr).toBe(700000)
+    expect(S.cr).toBe(JUMP.act3.cr)
   })
 
   it('chaque renoncement coûte 3,5 fois le précédent', () => {

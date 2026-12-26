@@ -39,7 +39,7 @@ Des actions identiques sur le même temps comptent et chauffent toutes, sans acc
 
 ## Acte 2 : les agents
 
-- Déléguer demande 3 pistes et 4 000 crédits.
+- Déléguer demande 3 pistes et 20 000 crédits.
 - Le montant des crédits devient une estimation (± 30 %, réduite par les Sondes). Les achats utilisent le vrai montant. Un achat refusé bloque les achats 4 secondes.
 - Gain d'un agent = moyenne des 3 dernières boucles au moment de la délégation ou de la dernière diffusion, sans les ventes à la main × efficacité × (1 + autonomie) × bonus de l'acte 3.
 - L'efficacité part de 100 % et baisse jusqu'à un plancher de 15 %. Chaque agent a sa vitesse de dérive. L'autonomie, choisie par le joueur, augmente les gains et accélère la dérive.
@@ -48,7 +48,7 @@ Des actions identiques sur le même temps comptent et chauffent toutes, sans acc
 
 ## Acte 3 : les renoncements
 
-- Accessible avec 3 agents et 600 000 crédits.
+- Accessible avec 3 agents et 40 millions de crédits.
 - Sept renoncements définitifs, dans l'ordre choisi par le joueur : couleurs, jauge de chaleur, mains, enregistreur, chiffres, améliorations, agents. Chacun multiplie les gains, de ×1,5 à ×4. Chaque renoncement coûte 3,5 fois le précédent.
 - Les gains croissent aussi tout seuls, plus vite à chaque renoncement. Cela évite qu'un mauvais ordre bloque la fin de partie.
 - Au son, chaque note reçoit un écho en triolet (tous les trois quarts de case) à l’entrée dans l’acte 3, et un de plus à chaque renoncement (huit au dernier). Les gains n’en tiennent pas compte.
@@ -56,4 +56,4 @@ Des actions identiques sur le même temps comptent et chauffent toutes, sans acc
 
 ## Rythme mesuré
 
-Par les robots de `sim/`, pas par des joueurs : environ 20 minutes avec des pistes en canon, 33 avec des pistes au hasard. Cet écart est voulu : bien composer doit payer.
+Par les robots de `sim/`, pas par des joueurs : environ 23 minutes avec des pistes en canon, 40 avec des pistes au hasard. Cet écart est voulu : bien composer doit payer.
