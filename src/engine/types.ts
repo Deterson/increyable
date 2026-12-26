@@ -12,7 +12,6 @@ export type UpgradeKey =
   | 'cool'
   | 'tempo'
   | 'edit'
-  | 'overclock'
   | 'fordism'
   | 'deleg'
   | 'agent'

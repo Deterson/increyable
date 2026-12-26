@@ -80,8 +80,6 @@ describe('analyse des pistes', () => {
   it('compte les actions différentes sur un même temps', () => {
     const A = analyse([track({ 1: 'extract' }), track({ 1: 'shape' }), track({ 1: 'shape' })])
     expect(A.col[1]).toEqual(['extract', 'shape'])
-    expect(A.cells[2]![1]!.dup).toBe(true)
-    expect(A.cells[1]![1]!.dup).toBe(false)
   })
 
   it('marque la même action deux fois de suite, en boucle', () => {
@@ -122,14 +120,21 @@ describe('résolution d’un temps', () => {
     expect(fires(step(S)).map((e) => e.action)).toEqual(['extract', 'shape', 'sell', 'cool'])
   })
 
-  it('doublon : une seule action compte, mais les deux chauffent', () => {
+  it('doublon : les deux actions comptent et chauffent', () => {
     const S = fresh(1)
     S.tracks = [track({ 1: 'extract' }), track({ 1: 'extract' })]
     const out = fires(step(S))
-    expect(out).toHaveLength(1)
-    expect(out[0]!.mult).toBe(1)
-    expect(S.brut).toBe(CFG.ext)
-    expect(S.heat).toBeCloseTo(2 * CFG.heat.extract)
+    expect(out.map((e) => e.mult)).toEqual([1, 1])
+    expect(S.brut).toBeGreaterThan(2 * CFG.ext)
+    expect(S.heat).toBeGreaterThan(CFG.heat.extract)
+  })
+
+  it('un doublon peut déclencher la surchauffe', () => {
+    const S = fresh(1)
+    S.tracks = [track({ 1: 'extract' }), track({ 1: 'extract' })]
+    S.heat = CFG.heatMax - 1
+    S.acc = stepDur(S)
+    expect(tick(S, 0.001)).toContainEqual({ type: 'jam' })
   })
 
   it('répétition : moitié moins sur une piste qui répète la même action', () => {
@@ -138,25 +143,6 @@ describe('résolution d’un temps', () => {
     const out = fires(step(S))
     expect(out[0]!.mult).toBe(CFG.mono)
     expect(S.brut).toBeCloseTo(CFG.ext * CFG.mono)
-  })
-
-  it('Overclocking : les doublons comptent tous', () => {
-    const S = fresh(1)
-    S.ups.overclock = 1
-    S.tracks = [track({ 1: 'extract' }), track({ 1: 'extract' })]
-    const out = fires(step(S))
-    expect(out.map((e) => e.mult)).toEqual([1, 1])
-    expect(S.brut).toBeGreaterThan(2 * CFG.ext)
-    expect(analyse(S.tracks, waived(S)).cells[1]![1]!.dup).toBe(false)
-  })
-
-  it('Overclocking : un doublon peut déclencher la surchauffe', () => {
-    const S = fresh(1)
-    S.ups.overclock = 1
-    S.tracks = [track({ 1: 'extract' }), track({ 1: 'extract' })]
-    S.heat = CFG.heatMax - 1
-    S.acc = stepDur(S)
-    expect(tick(S, 0.001)).toContainEqual({ type: 'jam' })
   })
 
   it('Fordisme : la répétition ne pénalise plus', () => {
@@ -409,16 +395,11 @@ describe('achats', () => {
     expect(avail(S, 'rec')).toBe(false)
   })
 
-  it('Overclocking demande deux pistes, Fordisme une seule, dès l’acte 1', () => {
+  it('Fordisme demande une piste, dès l’acte 1', () => {
     const S = fresh(1)
+    expect(avail(S, 'fordism')).toBe(false)
     S.tracks = [emptyTrack()]
-    expect(avail(S, 'overclock')).toBe(false)
     expect(avail(S, 'fordism')).toBe(true)
-    S.tracks.push(emptyTrack())
-    expect(avail(S, 'overclock')).toBe(true)
-    S.cr = cost(S, 'overclock')
-    expect(buy(S, 'overclock').ok).toBe(true)
-    expect(avail(S, 'overclock')).toBe(false)
   })
 
   it('déléguer demande trois pistes ; l’acte 2 débloque les agents', () => {

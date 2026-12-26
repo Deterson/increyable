@@ -30,15 +30,12 @@ Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY), R po
 - L'enregistrement commence à la première action du joueur, se cale sur le temps le plus proche, et s'arrête après 16 temps ou quand la piste est pleine. Les gestes ont aussi leur effet normal. L'ancienne piste reste intacte si on annule.
 - L'amélioration Retouche permet de modifier une case directement.
 
-À chaque temps, les actions sont résolues dans l'ordre Extraire, Façonner, Vendre, Refroidir, avec trois règles :
+À chaque temps, les actions sont résolues dans l'ordre Extraire, Façonner, Vendre, Refroidir, avec deux règles :
 
 - **Accord.** 2, 3 ou 4 actions différentes sur le même temps : ×1,5, ×2,2 ou ×3 pour chacune. Une action jouée à la main profite de l'accord avec les pistes et n'est jamais pénalisée.
-- **Doublon.** Deux actions identiques sur le même temps : une seule compte, mais les deux chauffent.
 - **Répétition.** Sur une piste, la même action deux fois de suite (en boucle) : moitié moins.
 
-Ensemble, elles empêchent la solution évidente « une piste par action » et poussent vers des pistes décalées, en canon.
-
-Deux améliorations de l’acte 1, achetables une fois, lèvent ces règles : **Overclocking** fait compter tous les doublons (ils peuvent alors déclencher la surchauffe), **Fordisme** supprime la pénalité de répétition. Il reste l’accord pour récompenser la composition.
+Des actions identiques sur le même temps comptent et chauffent toutes, sans accord entre elles. L’accord et la répétition poussent vers des pistes décalées, en canon. L’amélioration **Fordisme** (acte 1) supprime la pénalité de répétition.
 
 ## Acte 2 : les agents
 

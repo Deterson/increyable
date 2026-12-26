@@ -20,7 +20,7 @@ const rows = computed(() => {
     const rec = !!s.rec && s.rec.i === i
     const cells = (rec ? s.rec!.c : t).map((k, at) => {
       const info = rec ? null : A.cells[i]![at]!
-      return { k, at, dup: !!info?.dup, mono: !!info?.mono }
+      return { k, at, mono: !!info?.mono }
     })
     return { i, rec, cells }
   })
@@ -54,7 +54,7 @@ function label(track: number, at: number, k: Cell): string {
           v-for="c in r.cells"
           :key="c.at"
           class="cell"
-          :class="{ dup: c.dup, mono: c.mono && !c.dup, on: c.at === S.step }"
+          :class="{ mono: c.mono, on: c.at === S.step }"
           :data-k="c.k ?? undefined"
           :disabled="!editable"
           :aria-label="label(r.i, c.at, c.k)"

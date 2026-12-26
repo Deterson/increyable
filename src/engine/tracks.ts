@@ -4,8 +4,6 @@ import type { Action, Track } from './types.ts'
 export const ORDER: readonly Action[] = ['extract', 'shape', 'sell', 'cool']
 
 export interface CellInfo {
-  /** Même action déjà présente sur ce temps dans une piste précédente. */
-  dup: boolean
   /** Même action que la précédente de la piste, en boucle. */
   mono: boolean
 }
@@ -18,11 +16,10 @@ export interface Analysis {
 
 /** Règles de piste levées par les améliorations. */
 export interface Waived {
-  dup?: boolean
   mono?: boolean
 }
 
-/** Accords par colonne, doublons et répétitions. */
+/** Accords par colonne et répétitions. */
 export function analyse(tr: Track[], waived: Waived = {}): Analysis {
   const col: Action[][] = []
   const cells: (CellInfo | null)[][] = tr.map(() => Array<CellInfo | null>(CFG.steps).fill(null))
@@ -31,7 +28,7 @@ export function analyse(tr: Track[], waived: Waived = {}): Analysis {
     tr.forEach((t, i) => {
       const k = t[s]
       if (!k) return
-      cells[i]![s] = { dup: !waived.dup && set.has(k), mono: false }
+      cells[i]![s] = { mono: false }
       set.add(k)
     })
     col[s] = [...set]

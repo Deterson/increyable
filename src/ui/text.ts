@@ -21,12 +21,9 @@ export function goalText(S: GameState): string {
 
 export function rulesText(S: GameState): string {
   if (!S.tracks.length || S.gave.includes('rec')) return ''
-  const many = S.tracks.length > 1
-  const off = waived(S)
   return [
-    many && t.tracks.accordRule(times(CFG.accord[2]!), times(CFG.accord[4]!)),
-    many && !off.dup && t.tracks.dupRule,
-    !off.mono && t.tracks.repeatRule,
+    S.tracks.length > 1 && t.tracks.accordRule(times(CFG.accord[2]!), times(CFG.accord[4]!)),
+    !waived(S).mono && t.tracks.repeatRule,
   ]
     .filter(Boolean)
     .join(' ')

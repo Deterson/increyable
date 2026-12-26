@@ -105,8 +105,7 @@ function doStep(S: GameState, ev: GameEvent[]): void {
     todo.sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]))
     for (const [k, c] of todo) {
       if (S.jam) break
-      if (c.dup) S.heat = Math.min(CFG.heatDup, S.heat + heatOf(S, k))
-      else fire(S, k, m * (c.mono ? CFG.mono : 1), 'track', ev)
+      fire(S, k, m * (c.mono ? CFG.mono : 1), 'track', ev)
     }
   }
   ev.push({ type: 'step' })
@@ -219,7 +218,6 @@ export function avail(S: GameState, k: BuyKey): boolean {
   const u = UPGRADES[k]
   if (lv(S, k) >= u.max || S.act < (u.act ?? 1)) return false
   if (k !== 'ext' && k !== 'fac' && k !== 'ven' && !S.tracks.length) return false
-  if (k === 'overclock' && S.tracks.length < 2) return false
   if (k === 'deleg' && S.tracks.length < CFG.delegTracks) return false
   if (k === 'renon' && S.agents.length < CFG.renonAgents) return false
   return true
