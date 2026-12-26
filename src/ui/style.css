@@ -544,8 +544,18 @@ button:disabled {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
 }
 
-.shop .list + .list {
+.shop .group {
   margin-top: 20px;
+}
+
+.shop h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--soft);
+}
+
+.shop h3 + .list {
+  margin-top: 8px;
 }
 
 .agl {

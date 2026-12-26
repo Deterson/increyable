@@ -10,18 +10,19 @@ import { t } from '../i18n/index.ts'
 const game = useGame()
 const S = game.state
 
-/** De haut en bas : les agents, les pistes, puis la machine de base. */
-const GROUPS: UpgradeKey[][] = [
-  ['deleg', 'renon'],
-  ['agent', 'sonde', 'soin', 'charte'],
-  ['piste', 'cell', 'tempo', 'edit', 'accord', 'fordism'],
-  ['ext', 'fac', 'ven', 'qual', 'cool'],
+/** De haut en bas : les étapes, les agents, la machine, puis les ressources. */
+const GROUPS: { title: 'agents' | 'machine' | 'resources' | null; keys: UpgradeKey[] }[] = [
+  { title: null, keys: ['deleg', 'renon'] },
+  { title: 'agents', keys: ['agent', 'sonde', 'soin', 'charte'] },
+  { title: 'machine', keys: ['piste', 'cell', 'tempo', 'edit', 'accord', 'fordism'] },
+  { title: 'resources', keys: ['ext', 'fac', 'ven', 'qual', 'cool'] },
 ]
 
 const groups = computed(() => {
   const s = S.value
-  return GROUPS.map((keys) =>
-    keys
+  return GROUPS.map(({ title, keys }) => ({
+    title,
+    items: keys
       .filter((k) => s.seen[k] && avail(s, k))
       .map((k) => {
         const c = cost(s, k)
@@ -35,25 +36,28 @@ const groups = computed(() => {
           state: canAfford(s, c),
         }
       }),
-  ).filter((items) => items.length)
+  })).filter((g) => g.items.length)
 })
 </script>
 
 <template>
   <section class="shop wide">
     <h2>{{ t.shop.title }}</h2>
-    <div v-for="items in groups" :key="items[0]!.k" class="list">
-      <button
-        v-for="it in items"
-        :key="it.k"
-        class="buy"
-        :class="{ pj: it.pivot, ok: it.state === 'yes', maybe: it.state === 'maybe' }"
-        @click="game.buy(it.k)"
-      >
-        <strong>{{ it.name }}</strong>
-        <small>{{ it.text }}</small>
-        <em>{{ it.cost }}</em>
-      </button>
+    <div v-for="g in groups" :key="g.items[0]!.k" class="group">
+      <h3 v-if="g.title">{{ t.shop.groups[g.title] }}</h3>
+      <div class="list">
+        <button
+          v-for="it in g.items"
+          :key="it.k"
+          class="buy"
+          :class="{ pj: it.pivot, ok: it.state === 'yes', maybe: it.state === 'maybe' }"
+          @click="game.buy(it.k)"
+        >
+          <strong>{{ it.name }}</strong>
+          <small>{{ it.text }}</small>
+          <em>{{ it.cost }}</em>
+        </button>
+      </div>
     </div>
     <p v-if="!groups.length" class="facts">{{ t.shop.empty }}</p>
   </section>

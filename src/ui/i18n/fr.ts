@@ -58,6 +58,7 @@ export const fr = {
 
   shop: {
     title: 'Améliorations',
+    groups: { agents: 'Agents', machine: 'Machine', resources: 'Ressources' },
     empty: 'Les améliorations apparaîtront ici avec tes premiers crédits.',
     names: {
       piste: 'Piste de plus',
