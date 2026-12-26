@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { analyse, gone, lv } from '../../engine/index.ts'
+import { analyse, gone, lv, waived } from '../../engine/index.ts'
 import type { Cell } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { rulesText } from '../text.ts'
@@ -15,7 +15,7 @@ const colorless = computed(() => gone(S.value, 'col'))
 
 const rows = computed(() => {
   const s = S.value
-  const A = analyse(s.tracks)
+  const A = analyse(s.tracks, waived(s))
   return s.tracks.map((t, i) => {
     const rec = !!s.rec && s.rec.i === i
     const cells = (rec ? s.rec!.c : t).map((k, at) => {

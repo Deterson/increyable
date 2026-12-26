@@ -38,6 +38,8 @@ Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY), R po
 
 Ensemble, elles empêchent la solution évidente « une piste par action » et poussent vers des pistes décalées, en canon.
 
+Deux améliorations de l’acte 1, achetables une fois, lèvent ces règles : **Overclocking** fait compter tous les doublons (ils peuvent alors déclencher la surchauffe), **Fordisme** supprime la pénalité de répétition. Il reste l’accord pour récompenser la composition.
+
 ## Acte 2 : les agents
 
 - Déléguer demande 3 pistes et 4 000 crédits.

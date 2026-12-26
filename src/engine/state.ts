@@ -1,4 +1,5 @@
 import { CFG, GIVE_BOOST, UPGRADES } from './balance.ts'
+import type { Waived } from './tracks.ts'
 import type { BuyKey, GameState, GiveKey, UpgradeKey } from './types.ts'
 
 export function fresh(seed: number): GameState {
@@ -42,6 +43,9 @@ export function fresh(seed: number): GameState {
 }
 
 export const lv = (S: GameState, k: UpgradeKey): number => S.ups[k] ?? 0
+
+/** Overclocking fait compter les doublons, Fordisme les répétitions. */
+export const waived = (S: GameState): Waived => ({ dup: lv(S, 'overclock') > 0, mono: lv(S, 'fordism') > 0 })
 
 export const cost = (S: GameState, k: BuyKey): number =>
   k === 'rec' ? CFG.rec : Math.round(UPGRADES[k].base * Math.pow(UPGRADES[k].growth, lv(S, k)))

@@ -1,5 +1,5 @@
 // Textes qui dépendent de l'état ou de l'équilibrage. Les phrases sont dans i18n/.
-import { CFG, GIVE_BOOST, GIVE_KEYS, nextGoal } from '../engine/index.ts'
+import { CFG, GIVE_BOOST, GIVE_KEYS, nextGoal, waived } from '../engine/index.ts'
 import type { GameState, GiveKey, UpgradeKey } from '../engine/index.ts'
 import { fmt, pct, times } from './format.ts'
 import { t } from './i18n/index.ts'
@@ -21,8 +21,15 @@ export function goalText(S: GameState): string {
 
 export function rulesText(S: GameState): string {
   if (!S.tracks.length || S.gave.includes('rec')) return ''
-  const accord = S.tracks.length > 1 ? t.tracks.accordRule(times(CFG.accord[2]!), times(CFG.accord[4]!)) + ' ' : ''
-  return accord + t.tracks.repeatRule
+  const many = S.tracks.length > 1
+  const off = waived(S)
+  return [
+    many && t.tracks.accordRule(times(CFG.accord[2]!), times(CFG.accord[4]!)),
+    many && !off.dup && t.tracks.dupRule,
+    !off.mono && t.tracks.repeatRule,
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
 export function upgradeText(k: UpgradeKey): string {

@@ -15,6 +15,7 @@ import {
   price,
   shown,
   stepDur,
+  waived,
 } from './state.ts'
 import { ORDER, analyse, emptyTrack } from './tracks.ts'
 import type { CellInfo } from './tracks.ts'
@@ -94,7 +95,7 @@ function doStep(S: GameState, ev: GameEvent[]): void {
   if (!S.jam) {
     // La piste en cours d'enregistrement se tait pendant qu'on la refait.
     const tr = S.tracks.map((t, i) => (S.rec && S.rec.i === i ? emptyTrack() : t))
-    const A = analyse(tr)
+    const A = analyse(tr, waived(S))
     const m = CFG.accord[A.col[S.step]!.length]!
     const todo: [Action, CellInfo][] = []
     tr.forEach((t, i) => {
@@ -218,6 +219,7 @@ export function avail(S: GameState, k: BuyKey): boolean {
   const u = UPGRADES[k]
   if (lv(S, k) >= u.max || S.act < (u.act ?? 1)) return false
   if (k !== 'ext' && k !== 'fac' && k !== 'ven' && !S.tracks.length) return false
+  if (k === 'overclock' && S.tracks.length < 2) return false
   if (k === 'deleg' && S.tracks.length < CFG.delegTracks) return false
   if (k === 'renon' && S.agents.length < CFG.renonAgents) return false
   return true

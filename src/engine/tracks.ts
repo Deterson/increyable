@@ -16,8 +16,14 @@ export interface Analysis {
   cells: (CellInfo | null)[][]
 }
 
+/** Règles de piste levées par les améliorations. */
+export interface Waived {
+  dup?: boolean
+  mono?: boolean
+}
+
 /** Accords par colonne, doublons et répétitions. */
-export function analyse(tr: Track[]): Analysis {
+export function analyse(tr: Track[], waived: Waived = {}): Analysis {
   const col: Action[][] = []
   const cells: (CellInfo | null)[][] = tr.map(() => Array<CellInfo | null>(CFG.steps).fill(null))
   for (let s = 0; s < CFG.steps; s++) {
@@ -25,7 +31,7 @@ export function analyse(tr: Track[]): Analysis {
     tr.forEach((t, i) => {
       const k = t[s]
       if (!k) return
-      cells[i]![s] = { dup: set.has(k), mono: false }
+      cells[i]![s] = { dup: !waived.dup && set.has(k), mono: false }
       set.add(k)
     })
     col[s] = [...set]
@@ -38,7 +44,7 @@ export function analyse(tr: Track[]): Analysis {
     if (p.length > 1) {
       p.forEach((s, j) => {
         const q = p[(j - 1 + p.length) % p.length]!
-        cells[i]![s]!.mono = t[q] === t[s]
+        cells[i]![s]!.mono = !waived.mono && t[q] === t[s]
       })
     }
   })

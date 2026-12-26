@@ -51,8 +51,8 @@ export const fr = {
     cell: (track: number, beat: number, content: string) => `Piste ${track}, temps ${beat} : ${content}`,
     hiddenAction: 'action',
     empty: 'vide',
-    accordRule: (min: string, max: string) =>
-      `Différentes sur le même temps : accord, ${min} à ${max}. Identiques sur le même temps (hachuré) : une seule compte.`,
+    accordRule: (min: string, max: string) => `Différentes sur le même temps : accord, ${min} à ${max}.`,
+    dupRule: 'Identiques sur le même temps (hachuré) : une seule compte.',
     repeatRule: 'La même deux fois de suite sur une piste (pâle) : moitié moins.',
   },
 
@@ -69,6 +69,8 @@ export const fr = {
       cool: 'Isolation',
       tempo: 'Tempo',
       edit: 'Retouche',
+      overclock: 'Overclocking',
+      fordism: 'Fordisme',
       deleg: 'Déléguer',
       agent: 'Agent',
       sonde: 'Sonde',
@@ -86,6 +88,8 @@ export const fr = {
       cool: (less: string) => `Chaque action chauffe ${less} de moins.`,
       tempo: (faster: string) => `Les boucles tournent ${faster} plus vite.`,
       edit: 'Touche une case pour la changer sans réenregistrer.',
+      overclock: 'Les actions identiques sur le même temps comptent toutes.',
+      fordism: 'Répéter la même action sur une piste ne coûte plus rien.',
       deleg: 'Des agents copient ta machine. Tu ne verras plus les vrais chiffres.',
       agent: 'Reproduit ta machine ailleurs, tant qu’il reste appliqué.',
       sonde: 'Réduit l’erreur sur le coffre et sur les gains constatés.',

@@ -31,6 +31,7 @@ import {
   spread,
   stepDur,
   tick,
+  waived,
 } from './index.ts'
 import type { Action, GameEvent, GameState, Track } from './index.ts'
 
@@ -137,6 +138,33 @@ describe('résolution d’un temps', () => {
     const out = fires(step(S))
     expect(out[0]!.mult).toBe(CFG.mono)
     expect(S.brut).toBeCloseTo(CFG.ext * CFG.mono)
+  })
+
+  it('Overclocking : les doublons comptent tous', () => {
+    const S = fresh(1)
+    S.ups.overclock = 1
+    S.tracks = [track({ 1: 'extract' }), track({ 1: 'extract' })]
+    const out = fires(step(S))
+    expect(out.map((e) => e.mult)).toEqual([1, 1])
+    expect(S.brut).toBeGreaterThan(2 * CFG.ext)
+    expect(analyse(S.tracks, waived(S)).cells[1]![1]!.dup).toBe(false)
+  })
+
+  it('Overclocking : un doublon peut déclencher la surchauffe', () => {
+    const S = fresh(1)
+    S.ups.overclock = 1
+    S.tracks = [track({ 1: 'extract' }), track({ 1: 'extract' })]
+    S.heat = CFG.heatMax - 1
+    S.acc = stepDur(S)
+    expect(tick(S, 0.001)).toContainEqual({ type: 'jam' })
+  })
+
+  it('Fordisme : la répétition ne pénalise plus', () => {
+    const S = fresh(1)
+    S.ups.fordism = 1
+    S.tracks = [track({ 1: 'extract', 5: 'extract' })]
+    expect(fires(step(S))[0]!.mult).toBe(1)
+    expect(analyse(S.tracks, waived(S)).cells[0]![5]!.mono).toBe(false)
   })
 
   it('la répétition et l’accord se combinent', () => {
@@ -379,6 +407,18 @@ describe('achats', () => {
     S.tracks = [emptyTrack()]
     expect(avail(S, 'piste')).toBe(true)
     expect(avail(S, 'rec')).toBe(false)
+  })
+
+  it('Overclocking demande deux pistes, Fordisme une seule, dès l’acte 1', () => {
+    const S = fresh(1)
+    S.tracks = [emptyTrack()]
+    expect(avail(S, 'overclock')).toBe(false)
+    expect(avail(S, 'fordism')).toBe(true)
+    S.tracks.push(emptyTrack())
+    expect(avail(S, 'overclock')).toBe(true)
+    S.cr = cost(S, 'overclock')
+    expect(buy(S, 'overclock').ok).toBe(true)
+    expect(avail(S, 'overclock')).toBe(false)
   })
 
   it('déléguer demande trois pistes ; l’acte 2 débloque les agents', () => {

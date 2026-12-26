@@ -105,6 +105,8 @@ export const UPGRADES: Record<UpgradeKey, UpgradeDef> = {
   cool: { base: 60, growth: 2.3, max: 8 },
   tempo: { base: 200, growth: 3, max: 6 },
   edit: { base: 250, growth: 1, max: 1 },
+  overclock: { base: 800, growth: 1, max: 1 },
+  fordism: { base: 500, growth: 1, max: 1 },
   deleg: { base: CFG.delegCost, growth: 1, max: 1, pivot: true },
   agent: { base: 3000, growth: 2.2, max: 8, act: 2 },
   sonde: { base: 6000, growth: 4, max: 3, act: 2 },
