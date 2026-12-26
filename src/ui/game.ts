@@ -17,6 +17,7 @@ import {
   giveNext,
   giveUp,
   lv,
+  nextGame,
   jumpTo,
   press,
   silenceNext,
@@ -302,9 +303,12 @@ export function createGame(storage: Storage) {
       publish()
     },
     stopAll,
-    restart: () => replace(fresh(newSeed())),
+    restart: () => replace(nextGame(state.value)),
     giveNext: () => command(giveNext(state.value)),
-    jump: (act: 2 | 3) => replace(jumpTo(act, newSeed()), act === 2 ? t.messages.act2 : t.messages.act3),
+    jump(act: 2 | 3): void {
+      const { seed, replay } = state.value
+      replace({ ...jumpTo(act, newSeed()), seed, replay }, act === 2 ? t.messages.act2 : t.messages.act3)
+    },
   }
 }
 

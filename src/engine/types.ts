@@ -53,6 +53,10 @@ export interface Flags {
 }
 
 export interface GameState {
+  /** Graine du joueur, tirée à sa première partie et gardée d'une partie à l'autre. */
+  seed: number
+  /** Nombre de parties terminées avant celle-ci. */
+  replay: number
   /** État du générateur aléatoire, avancé par le moteur. */
   rng: number
   /** Secondes de jeu écoulées. */

@@ -1,10 +1,13 @@
-import { CFG, GIVE_BOOST, UPGRADES } from './balance.ts'
+import { CFG, GIVE_BOOST, GIVE_KEYS, UPGRADES } from './balance.ts'
 import type { Waived } from './tracks.ts'
 import type { Action, BuyKey, GameState, GiveKey, UpgradeKey } from './types.ts'
 
-export function fresh(seed: number): GameState {
+export function fresh(seed: number, replay = 0): GameState {
   return {
-    rng: seed | 0,
+    seed: seed | 0,
+    replay,
+    // Chaque partie a son propre hasard ; la première suit la graine elle-même.
+    rng: (seed + Math.imul(replay, 0x9e3779b9)) | 0,
     t: 0,
     step: 0,
     acc: 0,
@@ -41,6 +44,15 @@ export function fresh(seed: number): GameState {
     run: 1,
   }
 }
+
+/**
+ * La partie qui suit `S`, avec la même graine. Elle ne compte comme une nouvelle partie que si le joueur
+ * avait atteint la fin : il a alors lu sa phrase.
+ */
+export const nextGame = (S: GameState): GameState => fresh(S.seed, S.replay + (S.gave.length === GIVE_KEYS.length ? 1 : 0))
+
+/** Laquelle de `count` phrases montrer à la fin : la graine choisit la première, puis elles se suivent. */
+export const endPhrase = (S: GameState, count: number): number => ((S.seed >>> 0) + S.replay) % count
 
 export const lv = (S: GameState, k: UpgradeKey): number => S.ups[k] ?? 0
 

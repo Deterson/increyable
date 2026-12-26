@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { endPhrase } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { count, duration } from '../format.ts'
 import { t } from '../i18n/index.ts'
@@ -22,7 +23,7 @@ const summary = computed(() => {
       <button class="ghost" @click="game.restart()">{{ t.end.restart }}</button>
     </template>
     <template v-else>
-      <p>{{ t.end.lastButton }}</p>
+      <p>{{ t.end.lastButtons[endPhrase(S, t.end.lastButtons.length)] }}</p>
       <button class="stop" :disabled="game.ending.value" @click="game.stopAll()">{{ t.end.stop }}</button>
     </template>
   </section>

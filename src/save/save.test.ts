@@ -55,6 +55,12 @@ describe('sauvegarde', () => {
     expect(S.flags).toEqual({ cool: false, looped: false })
   })
 
+  it('donne une graine aux sauvegardes qui n’en avaient pas', () => {
+    const S = decode(JSON.stringify({ version: 2, state: { cr: 5, tracks: [], rng: 1234 } }))!
+    expect(S.seed).toBe(1234)
+    expect(S.replay).toBe(0)
+  })
+
   it('renomme les actions d’une sauvegarde de version 1', () => {
     const raw = JSON.stringify({
       version: 1,

@@ -2,7 +2,7 @@ import { fresh } from '../engine/index.ts'
 import type { GameState } from '../engine/index.ts'
 
 export const SAVE_KEY = 'boucles-save'
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 
 /** Une migration par changement de format : elle fait passer de la version n à n + 1. */
 export type Migration = (state: Record<string, unknown>) => Record<string, unknown>
@@ -22,6 +22,8 @@ export const MIGRATIONS: Record<number, Migration> = {
     if (flags) state.flags = { cool: !!flags.K, looped: !!flags.looped }
     return state
   },
+  // v2 n'avait pas de graine : l'état du générateur en tient lieu.
+  2: (s) => ({ ...s, seed: typeof s.rng === 'number' ? s.rng : 0, replay: 0 }),
 }
 
 interface Envelope {

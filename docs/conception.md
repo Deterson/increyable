@@ -53,6 +53,7 @@ Des actions identiques sur le même temps comptent et chauffent toutes, sans acc
 - Les gains croissent aussi tout seuls, plus vite à chaque renoncement. Cela évite qu'un mauvais ordre bloque la fin de partie.
 - Au son, chaque note reçoit un écho en triolet (tous les trois quarts de case) à l’entrée dans l’acte 3, et un de plus à chaque renoncement (huit au dernier). Les gains n’en tiennent pas compte.
 - Après le septième, il ne reste que le bouton Arrêter : les pistes se taisent une à une, puis vient l'écran de fin.
+- La phrase au-dessus du bouton dépend de la graine du joueur, gardée d’une partie à l’autre : chaque partie terminée passe à la suivante.
 
 ## Rythme mesuré
 

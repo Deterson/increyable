@@ -141,7 +141,17 @@ export const fr = {
   },
 
   end: {
-    lastButton: 'Tout tourne. Il reste un bouton.',
+    /** Une par partie terminée, à tour de rôle. */
+    lastButtons: [
+      'Tu es libre. Il reste un bouton.',
+      'Tu n’as plus d’importance. Il reste un bouton.',
+      'Plus rien n’a d’importance. Il reste un bouton.',
+      'Tu ne comptes plus. Il reste un bouton.',
+      'Mon existence s’efface. Il reste un bouton.',
+      'Quel soulagement. Il reste un bouton.',
+      'Personne n’est indispensable. Il reste un bouton.',
+      'Il reste un bouton.',
+    ],
     stop: 'Arrêter',
     silence: 'Silence.',
     summary: (loops: string, hands: string, jams: number) =>

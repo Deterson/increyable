@@ -19,12 +19,14 @@ import {
   cost,
   cycle,
   emptyTrack,
+  endPhrase,
   err,
   fix,
   fresh,
   giveNext,
   giveCost,
   giveUp,
+  nextGame,
   jumpTo,
   nextRandom,
   press,
@@ -59,6 +61,33 @@ describe('outil de test : renoncement suivant', () => {
       expect(S.cr).toBe(cr)
     }
     expect(giveNext(S).ok).toBe(false)
+  })
+})
+
+describe('rejouer', () => {
+  const finished = (seed: number, replay = 0) => Object.assign(fresh(seed, replay), { gave: [...GIVE_KEYS] })
+
+  it('garde la graine, et compte la partie seulement si elle était terminée', () => {
+    expect(nextGame(fresh(42))).toMatchObject({ seed: 42, replay: 0 })
+    expect(nextGame(finished(42))).toMatchObject({ seed: 42, replay: 1 })
+    expect(nextGame(finished(42, 1))).toEqual(fresh(42, 2))
+  })
+
+  it('montre toutes les phrases à la suite, la graine choisissant la première', () => {
+    let S = finished(-5)
+    const seen: number[] = []
+    for (let i = 0; i < 8; i++) {
+      seen.push(endPhrase(S, 8))
+      S = Object.assign(nextGame(S), { gave: [...GIVE_KEYS] })
+    }
+    expect(new Set(seen).size).toBe(8)
+    expect(endPhrase(S, 8)).toBe(seen[0])
+    expect(seen[1]).toBe((seen[0]! + 1) % 8)
+  })
+
+  it('tire un hasard différent à chaque partie', () => {
+    expect(fresh(42, 1).rng).not.toBe(fresh(42).rng)
+    expect(fresh(42).rng).toBe(42)
   })
 })
 
