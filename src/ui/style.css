@@ -738,9 +738,6 @@ button:disabled {
   .pad small {
     font-size: 13px;
   }
-  .pad kbd {
-    display: none;
-  }
   .row {
     grid-template-columns: 44px minmax(0, 1fr);
     gap: 6px;

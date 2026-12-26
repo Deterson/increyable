@@ -19,7 +19,7 @@ Chaque mécanique naît du problème créé par la précédente, et les ressourc
 | Vendre | J | Vend un lot de pièces contre des crédits ; chaque vente fait baisser le prix, qui remonte avec le temps |
 | Refroidir | K | Baisse la chaleur ; débloquée après la première surchauffe |
 
-Touche R : enregistrer. D, F, J et K sont au même endroit en AZERTY et en QWERTY.
+Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY), R pour enregistrer. Sur téléphone, aucune touche n’est mentionnée.
 
 **Chaleur.** Extraire, Façonner et Vendre chauffent. La chaleur redescend seule, proportionnellement à son niveau. Elle multiplie le rendement d'Extraire et de Façonner, de ×1 à 0 jusqu'à presque ×2 à l'approche de 100. À 100, tout s'arrête cinq secondes. Le joueur veut donc rester chaud sans toucher la limite.
 

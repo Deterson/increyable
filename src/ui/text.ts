@@ -108,12 +108,16 @@ export const REC_BUTTON = (affordable: boolean): string =>
 
 /** Messages affichés au joueur. Ils reçoivent l'état au moment de l'événement. */
 export const MSG = {
-  start: 'Extrais du brut, façonne-le en pièces, puis vends-les. Clique sur les touches ci-dessous ou utilise D, F et J.',
-  record: 'Appuie sur le bouton ● de la piste (ou R), puis joue. Tes 16 prochains temps se répéteront tout seuls.',
+  start: (keys: string[] | null): string =>
+    'Extrais du brut, façonne-le en pièces, puis vends-les. ' +
+    (keys ? `Clique sur les touches ci-dessous ou utilise ${keys[0]}, ${keys[1]} et ${keys[2]}.` : 'Touche les boutons ci-dessous.'),
+  record: (key: string | null): string =>
+    `Appuie sur le bouton ● de la piste${key ? ` (ou ${key})` : ''}, puis joue. Tes 16 prochains temps se répéteront tout seuls.`,
   resumed: 'Partie reprise.',
   affordRec: 'Tu as de quoi installer l’enregistreur.',
   jam: 'Surchauffe : tout s’arrête cinq secondes. La chaleur augmente le rendement, mais il ne faut pas toucher 100.',
-  unlockK: 'Nouvelle action : Refroidir (K). Elle fait baisser la chaleur, et elle s’enregistre comme les autres.',
+  unlockCool: (key: string | null): string =>
+    `Nouvelle action : Refroidir${key ? ` (${key})` : ''}. Elle fait baisser la chaleur, et elle s’enregistre comme les autres.`,
   arm: (S: GameState, track: number): string =>
     `Piste ${track + 1} prête. L’enregistrement part à ta première action. Maximum : ${cap(S)} actions.`,
   cancel: 'Enregistrement annulé, la piste n’a pas changé.',

@@ -42,7 +42,7 @@ const click = (e: MouseEvent, k: Action): void => {
       @click="click($event, k)"
     >
       <ActionGlyph :action="k" />
-      <kbd>{{ ACTION_KEYS[k] }}</kbd>
+      <kbd v-if="game.keyboard">{{ ACTION_KEYS[k] }}</kbd>
       <span>{{ ACTION_NAMES[k] }}</span>
       <small>{{ output(k) }}</small>
     </button>

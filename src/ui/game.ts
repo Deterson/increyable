@@ -20,7 +20,7 @@ import {
 import type { Action, BuyKey, GameEvent, GameState, GiveKey, Result } from '../engine/index.ts'
 import { loadGame, saveGame } from '../save/index.ts'
 import { createSound } from './sound.ts'
-import { ACTION_KEYS, RECORD_KEY } from './keys.ts'
+import { ACTION_KEYS, RECORD_KEY, hasKeyboard } from './keys.ts'
 import { MSG } from './text.ts'
 
 type Fire = Extract<GameEvent, { type: 'fire' }>
@@ -37,6 +37,8 @@ export function createGame(storage: Storage) {
   const speed = ref(1)
   const ending = ref(false)
   const sound = createSound()
+  const keyboard = hasKeyboard()
+  const keyLabel = (key: string): string | null => (keyboard ? key : null)
   const message = ref('')
   /** Efficacité d'un agent juste avant son dernier recadrage, affichée sous sa barre. */
   const fixedFrom = reactive<Record<number, number>>({})
@@ -86,8 +88,9 @@ export function createGame(storage: Storage) {
   /** Premier message du jeu, ou rappel de la prochaine étape. */
   function hint(): void {
     const S = state.value
-    if (!S.hands && !S.tracks.length) say(MSG.start)
-    else if (S.tracks.length && !S.flags.looped && !S.rec) say(MSG.record)
+    const keys = [ACTION_KEYS.extract, ACTION_KEYS.shape, ACTION_KEYS.sell]
+    if (!S.hands && !S.tracks.length) say(MSG.start(keyboard ? keys : null))
+    else if (S.tracks.length && !S.flags.looped && !S.rec) say(MSG.record(keyLabel(RECORD_KEY)))
   }
 
   /** Transforme les événements du moteur en messages ; le dernier l'emporte. */
@@ -99,7 +102,7 @@ export function createGame(storage: Storage) {
           say(MSG.jam)
           break
         case 'unlock':
-          say(MSG.unlockK)
+          say(MSG.unlockCool(keyLabel(ACTION_KEYS.cool)))
           break
         case 'arm':
           say(MSG.arm(S, e.track))
@@ -251,6 +254,7 @@ export function createGame(storage: Storage) {
 
   return {
     state,
+    keyboard,
     message,
     fixedFrom,
     speed,
