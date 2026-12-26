@@ -10,31 +10,39 @@ import { t } from '../i18n/index.ts'
 const game = useGame()
 const S = game.state
 
-const KEYS = Object.keys(UPGRADES) as UpgradeKey[]
+/** De haut en bas : les agents, les pistes, puis la machine de base. */
+const GROUPS: UpgradeKey[][] = [
+  ['deleg', 'renon'],
+  ['agent', 'sonde', 'soin', 'charte'],
+  ['piste', 'cell', 'tempo', 'edit', 'accord', 'fordism'],
+  ['ext', 'fac', 'ven', 'qual', 'cool'],
+]
 
-const items = computed(() => {
+const groups = computed(() => {
   const s = S.value
-  return KEYS.filter((k) => s.seen[k] && avail(s, k))
-    .sort((a, b) => Number(!!UPGRADES[b].pivot) - Number(!!UPGRADES[a].pivot))
-    .map((k) => {
-      const c = cost(s, k)
-      const level = lv(s, k)
-      return {
-        k,
-        name: t.shop.names[k] + (level > 0 && k !== 'piste' ? ` ${level}` : ''),
-        text: upgradeText(k),
-        cost: fmt(c),
-        pivot: !!UPGRADES[k].pivot,
-        state: canAfford(s, c),
-      }
-    })
+  return GROUPS.map((keys) =>
+    keys
+      .filter((k) => s.seen[k] && avail(s, k))
+      .map((k) => {
+        const c = cost(s, k)
+        const level = lv(s, k)
+        return {
+          k,
+          name: t.shop.names[k] + (level > 0 && k !== 'piste' ? ` ${level}` : ''),
+          text: upgradeText(k),
+          cost: fmt(c),
+          pivot: !!UPGRADES[k].pivot,
+          state: canAfford(s, c),
+        }
+      }),
+  ).filter((items) => items.length)
 })
 </script>
 
 <template>
   <section class="shop wide">
     <h2>{{ t.shop.title }}</h2>
-    <div class="list">
+    <div v-for="items in groups" :key="items[0]!.k" class="list">
       <button
         v-for="it in items"
         :key="it.k"
@@ -46,7 +54,7 @@ const items = computed(() => {
         <small>{{ it.text }}</small>
         <em>{{ it.cost }}</em>
       </button>
-      <p v-if="!items.length" class="facts">{{ t.shop.empty }}</p>
     </div>
+    <p v-if="!groups.length" class="facts">{{ t.shop.empty }}</p>
   </section>
 </template>
