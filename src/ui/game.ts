@@ -14,6 +14,7 @@ import {
   cycle,
   fix,
   fresh,
+  giveNext,
   giveUp,
   jumpTo,
   press,
@@ -294,6 +295,7 @@ export function createGame(storage: Storage) {
     },
     stopAll,
     restart: () => replace(fresh(newSeed())),
+    giveNext: () => command(giveNext(state.value)),
     jump: (act: 2 | 3) => replace(jumpTo(act, newSeed()), act === 2 ? t.messages.act2 : t.messages.act3),
   }
 }

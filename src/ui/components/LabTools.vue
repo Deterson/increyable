@@ -38,6 +38,7 @@ function erase(): void {
         </button>
         <button class="ghost" @click="game.jump(2)">{{ t.lab.goToAct(2) }}</button>
         <button class="ghost" @click="game.jump(3)">{{ t.lab.goToAct(3) }}</button>
+        <button class="ghost" :disabled="game.state.value.act < 3" @click="game.giveNext()">{{ t.lab.giveNext }}</button>
         <button class="ghost" @click="erase">{{ confirming ? t.lab.confirmErase : t.lab.erase }}</button>
       </div>
     </details>

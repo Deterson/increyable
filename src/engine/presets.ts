@@ -1,13 +1,25 @@
-import { JUMP } from './balance.ts'
-import { buy, tick } from './engine.ts'
-import { bpNow, fresh } from './state.ts'
+import { GIVE_KEYS, JUMP } from './balance.ts'
+import { buy, giveUp, tick } from './engine.ts'
+import { bpNow, fresh, giveCost, gone } from './state.ts'
 import { canon } from './tracks.ts'
-import type { GameState } from './types.ts'
+import type { GameState, Result } from './types.ts'
 
 const DT = 0.05
 
 function settle(S: GameState): void {
   for (let i = 0; i < JUMP.settle / DT; i++) tick(S, DT)
+}
+
+/** Outil de test : fait le prochain renoncement de la liste, sans le payer. */
+export function giveNext(S: GameState): Result {
+  const k = GIVE_KEYS.find((g) => !gone(S, g))
+  if (S.act < 3 || !k) return { ok: false, events: [] }
+  const cr = S.cr
+  S.cr = giveCost(S)
+  S.lock = 0
+  const r = giveUp(S, k)
+  S.cr = cr
+  return r
 }
 
 /** Partie déjà avancée à l'acte 2 ou 3, pour tester sans tout rejouer. */

@@ -21,6 +21,7 @@ import {
   err,
   fix,
   fresh,
+  giveNext,
   giveCost,
   giveUp,
   jumpTo,
@@ -46,6 +47,19 @@ const track = (cells: Partial<Record<number, Action>>): Track => {
 const step = (S: GameState): GameEvent[] => tick(S, stepDur(S))
 const steps = (S: GameState, n: number): GameEvent[] => Array.from({ length: n }, () => step(S)).flat()
 const fires = (ev: GameEvent[]) => ev.flatMap((e) => (e.type === 'fire' ? [e] : []))
+
+describe('outil de test : renoncement suivant', () => {
+  it('renonce dans l’ordre de la liste, sans toucher aux crédits, à l’acte 3 seulement', () => {
+    expect(giveNext(jumpTo(2, 1)).ok).toBe(false)
+    const S = jumpTo(3, 1)
+    const cr = S.cr
+    for (const k of GIVE_KEYS) {
+      expect(giveNext(S).events).toEqual([{ type: 'give', key: k }])
+      expect(S.cr).toBe(cr)
+    }
+    expect(giveNext(S).ok).toBe(false)
+  })
+})
 
 describe('aléatoire', () => {
   it('une même graine donne la même suite', () => {

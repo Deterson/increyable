@@ -190,6 +190,7 @@ export const fr = {
     help: 'Pour tester le rythme sans tout rejouer. La partie est gardée dans ce navigateur et s’arrête quand la page est fermée.',
     normalSpeed: 'Vitesse ×1',
     goToAct: (act: number) => `Aller à l’acte ${act}`,
+    giveNext: 'Acheter le prochain renoncement',
     erase: 'Tout effacer',
     confirmErase: 'Confirmer l’effacement',
   },
