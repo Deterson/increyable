@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ECHO_FADE, LOOPS_PER_CHORD, TRACK_TONES, createSound, envelope, noteFreq, toneOf, voices } from './sound.ts'
+import { ECHO_FADE, ECHO_LOWPASS, ECHO_SPACING, LOOPS_PER_CHORD, TRACK_TONES, createSound, envelope, noteFreq, toneOf, voices } from './sound.ts'
 
 // Fréquences des notes utilisées, en Hz.
 const HZ = {
@@ -53,6 +53,14 @@ describe('son des pistes', () => {
   })
 })
 
+describe('filtre des échos', () => {
+  it('la note reste nette, ses échos sont filtrés', () => {
+    const [note, ...echoes] = voices(3, 2, 0.5)
+    expect(note!.lowpass).toBeUndefined()
+    expect(echoes.map((e) => e.lowpass)).toEqual([ECHO_LOWPASS, ECHO_LOWPASS, ECHO_LOWPASS])
+  })
+})
+
 describe('réglage du son', () => {
   it('actif par défaut, et le choix de le couper est retenu', () => {
     const store = new Map<string, string>()
@@ -74,10 +82,11 @@ describe('échos en triolet', () => {
     for (let renounced = 0; renounced <= 7; renounced++) expect(voices(3, renounced, 0.5)).toHaveLength(2 + renounced)
   })
 
-  it('trois par temps, de plus en plus faibles', () => {
+  it('espacés de trois quarts de case, de plus en plus faibles', () => {
     const v = voices(3, 2, 0.6)
     v.forEach((voice, i) => {
-      expect(voice.delay).toBeCloseTo(0.2 * i)
+      expect(voice.delay).toBeCloseTo(0.45 * i)
+      expect(ECHO_SPACING).toBe(0.75)
       expect(voice.level).toBeCloseTo(ECHO_FADE ** i)
     })
   })

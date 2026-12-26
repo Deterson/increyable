@@ -40,21 +40,31 @@ export function noteFreq(k: Action, act: 1 | 2 | 3, loop: number): number {
 
 /** Volume d'un écho par rapport au précédent. */
 export const ECHO_FADE = 0.75
+/** Écart entre deux échos, en cases. */
+export const ECHO_SPACING = 3 / 4
+/** Coupure du passe-bas des échos, en Hz : plus c'est bas, plus ils sont sourds. */
+export const ECHO_LOWPASS = 1200
 
 export interface Voice {
   /** Retard après la note, en secondes. */
   delay: number
   /** Volume par rapport à la note. */
   level: number
+  /** Passe-bas propre à l'écho ; absent pour la note elle-même. */
+  lowpass?: number
 }
 
 /**
- * La note et ses échos, en triolet : trois par temps de durée `beat`.
+ * La note et ses échos en triolet, `beat` étant la durée d’une case.
  * Aucun écho avant l'acte 3, un à son début, un de plus par renoncement.
  */
 export function voices(act: 1 | 2 | 3, renounced: number, beat: number): Voice[] {
   const echoes = act === 3 ? 1 + renounced : 0
-  return Array.from({ length: 1 + echoes }, (_, i) => ({ delay: (i * beat) / 3, level: ECHO_FADE ** i }))
+  return Array.from({ length: 1 + echoes }, (_, i) => ({
+    delay: i * beat * ECHO_SPACING,
+    level: ECHO_FADE ** i,
+    lowpass: i ? ECHO_LOWPASS : undefined,
+  }))
 }
 
 /** Ce qui distingue le son d'une piste. */
@@ -120,7 +130,7 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
   }
 
   /** Un oscillateur, son enveloppe et les effets de sa piste. */
-  function note(ctx: AudioContext, wave: OscillatorType, freq: number, peak: number, at: number, mult: number, beat: number, tone: Tone): void {
+  function note(ctx: AudioContext, wave: OscillatorType, freq: number, peak: number, at: number, mult: number, beat: number, tone: Tone, muffle?: number): void {
     const { fall, end } = envelope(tone, mult, beat)
     const o = ctx.createOscillator()
     const g = ctx.createGain()
@@ -143,13 +153,15 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
       // Linéaire : l'extinction reste audible sur toute la case, et se fond dans la note suivante.
       g.gain.linearRampToValueAtTime(0.0001, at + end)
     } else g.gain.exponentialRampToValueAtTime(0.0001, at + end)
-    if (tone.lowpass) {
+    let out: AudioNode = o
+    for (const cutoff of [tone.lowpass, muffle]) {
+      if (!cutoff) continue
       const filter = ctx.createBiquadFilter()
       filter.type = 'lowpass'
-      filter.frequency.value = tone.lowpass
-      o.connect(filter).connect(g)
-    } else o.connect(g)
-    g.connect(ctx.destination)
+      filter.frequency.value = cutoff
+      out = out.connect(filter)
+    }
+    out.connect(g).connect(ctx.destination)
     o.start(at)
     o.stop(at + end + 0.05)
   }
@@ -157,11 +169,11 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
   function blip(k: Action, mult: number, act: 1 | 2 | 3, loop: number, echo: Voice[], tone: Tone, beat: number): void {
     if (!enabled.value || !ac) return
     const freq = noteFreq(k, act, loop)
-    for (const { delay, level } of echo) {
+    for (const { delay, level, lowpass } of echo) {
       const at = ac.currentTime + delay
       const peak = 0.09 * level * tone.volume
-      note(ac, tone.wave, freq, peak, at, mult, beat, tone)
-      if (tone.octave) note(ac, 'sine', freq * 2, peak * tone.octave, at, mult, beat, tone)
+      note(ac, tone.wave, freq, peak, at, mult, beat, tone, lowpass)
+      if (tone.octave) note(ac, 'sine', freq * 2, peak * tone.octave, at, mult, beat, tone, lowpass)
     }
   }
 
