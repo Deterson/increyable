@@ -1,31 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { err, gone, nextGoal, shown } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
-import { fmt, pct } from '../format.ts'
-import { goalText } from '../text.ts'
 
 const game = useGame()
-const S = game.state
-
-const credits = computed(() => {
-  if (gone(S.value, 'num')) return '…'
-  return (err(S.value) ? '≈ ' : '') + fmt(Math.floor(shown(S.value) * 10) / 10)
-})
-
-const rate = computed(() => {
-  const s = S.value
-  if (gone(s, 'num')) return 'crédits'
-  const e = err(s)
-  const r = s.act < 2 ? s.rate : s.rate * (1 - s.nz * e)
-  return `crédits${e ? ' à ± ' + pct(e) : ''}, ${fmt(r)} par seconde`
-})
-
-const goal = computed(() => {
-  const s = S.value
-  const width = gone(s, 'num') ? 0 : Math.min(100, (shown(s) / nextGoal(s).cost) * 100)
-  return { text: goalText(s), width }
-})
 </script>
 
 <template>
@@ -33,18 +9,22 @@ const goal = computed(() => {
     <div class="w">
       <h1>
         <span>Boucles</span>
-        <button class="ghost" :aria-pressed="game.sound.enabled.value" @click="game.sound.toggle()">
-          {{ game.sound.enabled.value ? 'Son actif' : 'Son coupé' }}
+        <button
+          class="ghost icon"
+          :aria-pressed="game.sound.enabled.value"
+          :aria-label="game.sound.enabled.value ? 'Son actif' : 'Son coupé'"
+          @click="game.sound.toggle()"
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+            <template v-if="game.sound.enabled.value">
+              <path d="M16.5 8.5a5 5 0 0 1 0 7" />
+              <path d="M19 6a8.5 8.5 0 0 1 0 12" />
+            </template>
+            <path v-else d="M17 9l5 6M22 9l-5 6" />
+          </svg>
         </button>
       </h1>
-      <div>
-        <div class="big credits">{{ credits }}</div>
-        <div class="unit">{{ rate }}</div>
-      </div>
-      <div class="goal">
-        <span>{{ goal.text }}</span>
-        <i><b :style="{ width: goal.width + '%' }"></b></i>
-      </div>
     </div>
   </header>
 </template>

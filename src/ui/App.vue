@@ -8,6 +8,7 @@ import LabTools from './components/LabTools.vue'
 import MachineRack from './components/MachineRack.vue'
 import RenounceList from './components/RenounceList.vue'
 import ShopList from './components/ShopList.vue'
+import SidePanel from './components/SidePanel.vue'
 import { GAME_KEY, createGame } from './game.ts'
 
 const game = createGame(localStorage)
@@ -28,14 +29,17 @@ onBeforeUnmount(game.stop)
 
 <template>
   <HeaderBar v-if="!finale" />
-  <main>
-    <MachineRack />
-    <div v-if="!finale" class="w low" :class="{ shut: S.lock > 0 }">
-      <RenounceList v-if="S.act === 3" />
-      <AgentPanel v-if="S.act >= 2 && !gone(S, 'rep')" />
-      <ShopList v-if="!gone(S, 'shop')" />
-    </div>
-    <EndScreen v-else />
-  </main>
+  <div class="layout" :class="{ solo: finale }">
+    <SidePanel v-if="!finale" />
+    <main>
+      <MachineRack />
+      <div v-if="!finale" class="w low" :class="{ shut: S.lock > 0 }">
+        <RenounceList v-if="S.act === 3" />
+        <AgentPanel v-if="S.act >= 2 && !gone(S, 'rep')" />
+        <ShopList v-if="!gone(S, 'shop')" />
+      </div>
+      <EndScreen v-else />
+    </main>
+  </div>
   <LabTools v-if="dev && !finale" />
 </template>

@@ -17,7 +17,6 @@ const jam = computed(() => S.value.jam > 0 && !gone(S.value, 'heat'))
 <template>
   <section v-if="!S.over" class="rack" :class="{ jam }">
     <div class="w">
-      <p v-if="!finale" class="msg" aria-live="polite">{{ game.message.value }}</p>
       <MetricsBar v-if="!finale" />
       <button v-if="!S.tracks.length" class="buyrec" :class="{ ok: S.cr >= CFG.rec }" @click="game.buy('rec')">
         {{ REC_BUTTON(S.cr >= CFG.rec) }}
