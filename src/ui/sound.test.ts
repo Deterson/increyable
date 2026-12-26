@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ECHO_FADE, ECHO_LOWPASS, ECHO_SPACING, LOOPS_PER_CHORD, TRACK_TONES, createSound, envelope, noteFreq, toneOf, voices } from './sound.ts'
+import { ECHO_FADE, ECHO_LOWPASS, ECHO_SPACING, LOOPS_PER_CHORD, PURCHASE_LENGTH, SHEPARD_FROM, TRACK_TONES, createSound, degreeFreq, envelope, noteFreq, purchaseNotes, purchaseVibrato, strumNotes, toneOf, voices } from './sound.ts'
 
 // Fréquences des notes utilisées, en Hz.
 const HZ = {
@@ -58,6 +58,45 @@ describe('filtre des échos', () => {
     const [note, ...echoes] = voices(3, 2, 0.5)
     expect(note!.lowpass).toBeUndefined()
     expect(echoes.map((e) => e.lowpass)).toEqual([ECHO_LOWPASS, ECHO_LOWPASS, ECHO_LOWPASS])
+  })
+})
+
+describe('son d’un achat', () => {
+  it('monte la gamme de do, un degré par niveau', () => {
+    const scale = [0, 1, 2, 3, 4, 7, 13].map((d) => purchaseNotes(d)[0]!.freq)
+    const expected = [261.63, 293.66, 329.63, 349.23, 392, 523.25, 987.77]
+    scale.forEach((f, i) => expect(f).toBeCloseTo(expected[i]!, 1))
+  })
+
+  it('au-delà de do6, la note s’efface au profit de celle du dessous', () => {
+    for (let d = 0; d < SHEPARD_FROM; d++) expect(purchaseNotes(d)).toHaveLength(1)
+    let top = 1
+    for (let step = 1; step < 7; step++) {
+      const [high, low] = purchaseNotes(SHEPARD_FROM + step)
+      expect(low!.freq).toBeCloseTo(high!.freq / 2)
+      expect(low!.lower).toBe(true)
+      expect(high!.level).toBeLessThan(top)
+      expect(high!.level + low!.level).toBeCloseTo(1)
+      top = high!.level
+    }
+    // Une octave plus loin, la note repart du même endroit.
+    expect(purchaseNotes(SHEPARD_FROM + 7)).toEqual(purchaseNotes(SHEPARD_FROM))
+    expect(purchaseNotes(29)[0]!.freq).toBeLessThan(degreeFreq(21))
+  })
+
+  it('vibre de plus en plus, et dure plus longtemps à chaque acte', () => {
+    expect(purchaseVibrato(0)).toBeUndefined()
+    expect(purchaseVibrato(10)!.depth).toBeGreaterThan(purchaseVibrato(5)!.depth)
+    expect(PURCHASE_LENGTH).toEqual({ 1: envelope(TRACK_TONES[0]!, 1, 0.5).end, 2: 0.6, 3: 1 })
+  })
+})
+
+describe('accord d’un renoncement', () => {
+  it('gratte l’accord en cours, du grave à l’aigu, sur deux octaves', () => {
+    const notes = strumNotes(3, 2)
+    expect(notes).toHaveLength(8)
+    expect([...notes].sort((a, b) => a - b)).toEqual(notes)
+    expect(notes).toContain(noteFreq('sell', 3, 2))
   })
 })
 

@@ -45,6 +45,50 @@ export const ECHO_SPACING = 3 / 4
 /** Coupure du passe-bas des échos, en Hz : plus c'est bas, plus ils sont sourds. */
 export const ECHO_LOWPASS = 1200
 
+/** La gamme de do majeur, en demi-tons depuis le do. */
+const MAJOR = [0, 2, 4, 5, 7, 9, 11]
+
+/** Note du degré `degree` de la gamme de do : 0 est le do4, 7 le do5. */
+export const degreeFreq = (degree: number): number => hz('do', 4) * 2 ** ((12 * Math.floor(degree / 7) + MAJOR[degree % 7]!) / 12)
+
+/** Degré (do6) à partir duquel un son d'achat ne monte plus seul : il glisse vers l'octave du dessous. */
+export const SHEPARD_FROM = 14
+
+export interface PurchaseNote {
+  freq: number
+  /** Volume par rapport à une note seule. */
+  level: number
+  /** La voix du dessous, qui a un autre timbre. */
+  lower: boolean
+}
+
+/**
+ * Les notes du son d'un achat : la `degree`-ième après le do, `degree` étant le niveau déjà possédé.
+ * Au-delà de `SHEPARD_FROM`, comme une gamme de Shepard, la note s'efface sur une octave au profit de
+ * celle du dessous, puis l'illusion recommence.
+ */
+export function purchaseNotes(degree: number): PurchaseNote[] {
+  if (degree < SHEPARD_FROM) return [{ freq: degreeFreq(degree), level: 1, lower: false }]
+  const step = (degree - SHEPARD_FROM) % MAJOR.length
+  const fade = step / MAJOR.length
+  const top = { freq: degreeFreq(SHEPARD_FROM + step), level: 1 - fade, lower: false }
+  const bottom = { freq: degreeFreq(SHEPARD_FROM + step - MAJOR.length), level: fade, lower: true }
+  return fade ? [top, bottom] : [top]
+}
+
+/** Vibrato d'un son d'achat, d'autant plus large que le niveau est élevé. */
+export const purchaseVibrato = (degree: number): Tone['vibrato'] =>
+  degree ? { rate: 6, depth: Math.min(45, degree * 2.5) } : undefined
+
+/** Durée d'un son d'achat selon l'acte, en secondes. */
+export const PURCHASE_LENGTH: Record<1 | 2 | 3, number> = { 1: 0.3, 2: 0.6, 3: 1 }
+
+/** Les notes de l'accord en cours, de la plus grave à la plus aiguë, puis les mêmes à l'octave. */
+export function strumNotes(act: 1 | 2 | 3, loop: number): number[] {
+  const chord = (['extract', 'shape', 'sell', 'cool'] as const).map((k) => noteFreq(k, act, loop)).sort((a, b) => a - b)
+  return [...chord, ...chord.map((f) => f * 2)]
+}
+
 export interface Voice {
   /** Retard après la note, en secondes. */
   delay: number
@@ -81,6 +125,8 @@ export interface Tone {
   vibrato?: { rate: number; depth: number }
   /** Volume d'une octave au-dessus. */
   octave?: number
+  /** Durée en secondes, pour les sons hors des pistes. */
+  length?: number
   /** Tenue puis extinction, en cases. Sans elles, le son s'éteint tout de suite. */
   hold?: { sustain: number; release: number }
 }
@@ -102,7 +148,7 @@ export const ATTACK = 0.008
  * `beat` est la durée d'une case.
  */
 export function envelope(tone: Tone, mult: number, beat: number): { fall: number; end: number } {
-  if (!tone.hold) return { fall: ATTACK, end: 0.22 + 0.08 * mult }
+  if (!tone.hold) return { fall: ATTACK, end: tone.length ?? 0.22 + 0.08 * mult }
   return { fall: tone.hold.sustain * beat, end: (tone.hold.sustain + tone.hold.release) * beat }
 }
 
@@ -177,5 +223,27 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
     }
   }
 
-  return { enabled, toggle, unlock, blip }
+  /** Son d'un achat d'amélioration. À l'acte 1, celui des pistes ; ensuite, une clochette. */
+  function purchase(degree: number, act: 1 | 2 | 3): void {
+    if (!enabled.value || !ac) return
+    const length = PURCHASE_LENGTH[act]
+    const vibrato = purchaseVibrato(degree)
+    for (const { freq, level, lower } of purchaseNotes(degree)) {
+      const wave = lower ? 'triangle' : 'sine'
+      const peak = 0.09 * TRACK_TONES[0]!.volume * level
+      note(ac, wave, freq, peak, ac.currentTime, 1, 0, { detune: 0, wave, volume: 1, vibrato, length })
+      // La clochette tient à cette partielle, qui n'est pas une harmonique.
+      if (act > 1) note(ac, 'sine', freq * 2.76, peak * 0.3, ac.currentTime, 1, 0, { detune: 0, wave: 'sine', volume: 1, vibrato, length: length / 2 })
+    }
+  }
+
+  /** Accord gratté lentement, qui résonne, pour un renoncement. */
+  function strum(act: 1 | 2 | 3, loop: number): void {
+    if (!enabled.value || !ac) return
+    const tone: Tone = { detune: 0, wave: 'triangle', volume: 1, lowpass: 2400, length: 3 }
+    const start = ac.currentTime
+    strumNotes(act, loop).forEach((freq, i) => note(ac!, tone.wave, freq, 0.03, start + i * 0.07, 1, 0, tone))
+  }
+
+  return { enabled, toggle, unlock, blip, purchase, strum }
 }

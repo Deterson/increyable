@@ -16,6 +16,7 @@ import {
   fresh,
   giveNext,
   giveUp,
+  lv,
   jumpTo,
   press,
   silenceNext,
@@ -146,10 +147,12 @@ export function createGame(storage: Storage) {
           say(t.messages.spread)
           break
         case 'give':
+          sound.strum(S.act, S.loops - chordBase)
           // Après le dernier renoncement, l'écran de fin se passe de message.
           say(S.gave.length < GIVE_KEYS.length ? t.messages.gaveUp(t.renounce.names[e.key], times(GIVE_BOOST[e.key])) : '')
           break
         case 'buy':
+          if (e.key !== 'rec') sound.purchase(lv(S, e.key) - 1, S.act)
           if (e.key === 'rec') hint()
           else if (e.key === 'piste') say(t.messages.trackAdded(S.tracks.length))
           else if (e.key === 'accord') say(t.messages.accord)
