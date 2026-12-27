@@ -201,6 +201,7 @@ export const fr = {
     normalSpeed: 'Vitesse ×1',
     goToAct: (act: number) => `Aller à l’acte ${act}`,
     giveNext: 'Acheter le prochain renoncement',
+    testPurchase: (level: number) => `Test achat ${level}`,
     erase: 'Tout effacer',
     confirmErase: 'Confirmer l’effacement',
   },

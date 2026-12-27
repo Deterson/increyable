@@ -10,10 +10,12 @@ import {
   drift,
   giveCost,
   gone,
+  heatOf,
   hotYield,
   lv,
+  output,
   powerMult,
-  priceBonus,
+  sale,
   shown,
   stepDur,
   waived,
@@ -33,34 +35,28 @@ function gain(S: GameState, x: number): void {
   S.inc += x
 }
 
-const heatOf = (S: GameState, k: Action): number => CFG.heat[k] * Math.pow(CFG.factor.cool, lv(S, 'cool'))
-
 /** `track` : la piste qui joue, absente pour un geste à la main. */
 function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: number): void {
   const src = track === undefined ? 'hand' : 'track'
   const hm = hotYield(S)
   // La Puissance fait compter plusieurs fois les actions de la machine, sans chauffer davantage.
   const power = src === 'track' && k !== 'cool' ? powerMult(S) : 1
-  const y = CFG.factor.yield
   let out = 0
   if (k === 'extract') {
-    out = CFG.ext * Math.pow(y, lv(S, 'ext')) * mult * power * hm
+    out = output(S, k) * mult * power * hm
     S.brut += out
   }
   if (k === 'shape') {
-    out = Math.min(S.brut, CFG.fac * Math.pow(y, lv(S, 'fac')) * mult * power * hm)
+    out = Math.min(S.brut, output(S, k) * mult * power * hm)
     S.brut -= out
     S.pieces += out
   }
   if (k === 'sell') {
-    const n = Math.min(S.pieces, CFG.ven * Math.pow(y, lv(S, 'ven')) * power)
-    const q = CFG.sens / Math.pow(y, lv(S, 'ven'))
-    // Une vente puissante écoule plus de pièces sans faire chuter le prix davantage.
-    // Le prix érodé par la demande, puis le bonus de Qualité sur chaque pièce.
-    const eroded = (CFG.price * power * S.dem * (1 - Math.exp((-q * n) / power))) / q
-    const g = (eroded + priceBonus(S) * n) * mult * hm
+    const n = Math.min(S.pieces, output(S, k) * power)
+    const { money, dem } = sale(S, S.dem, n, power)
+    const g = money * mult * hm
     S.pieces -= n
-    S.dem *= Math.exp((-q * n) / power)
+    S.dem = dem
     if (src === 'track') S.own += g
     out = g * boost(S)
     gain(S, out)

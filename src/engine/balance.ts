@@ -17,6 +17,8 @@ export const CFG = {
   cool: 16,
   /** Part de chaleur perdue par seconde. */
   passive: 0.08,
+  /** Chaleur que la machine optimale aléatoire ne dépasse pas, pour laisser de la marge. */
+  optimizeHeat: 98,
   /** Durée de la surchauffe, en secondes. */
   jam: 5,
   /** Rendement à chaud gagné par niveau d'Isolation. */

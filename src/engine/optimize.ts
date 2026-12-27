@@ -1,139 +1,266 @@
-// Machine optimale aléatoire : le meilleur dosage d'actions, essayé avec le moteur lui-même, posé en mélodie.
+// Machine optimale aléatoire : le dosage d'actions calculé sur le flux des ressources et la chaleur,
+// puis réparti régulièrement dans la boucle, en une mélodie tirée au hasard.
 import { CFG } from './balance.ts'
-import { tick } from './engine.ts'
 import { nextRandom } from './rng.ts'
-import { cap, fresh, gone, lv, stepDur } from './state.ts'
+import { cap, gone, heatOf, hotYield, lv, output, powerMult, sale, stepDur } from './state.ts'
 import { ORDER, emptyTrack } from './tracks.ts'
 import type { Action, GameState, Result, Track } from './types.ts'
 
-/** Boucles laissées à la chaleur et au prix pour se stabiliser, puis boucles mesurées. */
-const WARMUP = 5
-const MEASURED = 4
-/** Mélodies tirées au plus. */
-const DRAWS = 60
-/** Une mélodie est retenue d'office à partir de cette part du rendement attendu. */
-const GOOD = 0.95
+/** Placements tirés pour trouver une mélodie qui tienne la chaleur. */
+const DRAWS = 40
 
 /** Débloquée par le Fordisme, qui rend la place des actions indifférente, tant que la machine se modifie. */
 export const canOptimize = (S: GameState): boolean =>
   lv(S, 'fordism') > 0 && S.tracks.length > 0 && !gone(S, 'rec') && !S.over
 
-/** Ce que rapporterait par boucle la machine de `S` avec ces pistes ; négatif si elle surchauffe. */
-export function trial(S: GameState, tracks: Track[]): number {
-  const T = fresh(S.seed)
-  T.ups = { ...S.ups }
-  T.act = S.act
-  T.flags = { ...S.flags }
-  T.tracks = tracks
-  const d = stepDur(T)
-  let jams = 0
-  let before = 0
-  for (let i = 0; i < (WARMUP + MEASURED) * CFG.steps; i++) {
-    if (i === WARMUP * CFG.steps) before = T.total
-    for (const e of tick(T, d)) if (e.type === 'jam') jams++
-  }
-  return jams ? -jams : (T.total - before) / MEASURED
+/** Les actions de chaque temps de la boucle, toutes pistes confondues, dans l'ordre où elles jouent. */
+type Beats = Action[][]
+
+const beatsOf = (tracks: Track[]): Beats =>
+  Array.from({ length: CFG.steps }, (_, s) =>
+    ORDER.flatMap((k) => tracks.filter((t) => t[s] === k).map(() => k)),
+  )
+
+export interface Forecast {
+  /** Chaleur la plus haute atteinte en une boucle établie. */
+  peak: number
+  /** Crédits d'une boucle établie, avant le bonus de l'acte 3. */
+  money: number
+  /** Pièces que la boucle façonne, et pièces que ses ventes demandent. */
+  made: number
+  asked: number
+  /** Rendement à chaud moyen quand la machine extrait et façonne. */
+  hm: number
 }
 
-/** Actions à poser, en alternant les sortes. `mix` compte chacune, dans l'ordre de `ORDER`. */
-function bag(mix: number[]): Action[] {
-  const out: Action[] = []
-  for (let j = 0; j < Math.max(...mix); j++) mix.forEach((n, i) => j < n && out.push(ORDER[i]!))
-  return out
-}
+/** Boucles calculées avant que la demande soit établie ; la dernière est mesurée. */
+const LOOPS = 4
 
-/** Répartit les actions entre les pistes, à intervalles réguliers à partir du décalage de chacune. */
-function lay(actions: Action[], n: number, offset: (track: number) => number): Track[] {
-  return Array.from({ length: n }, (_, i) => {
-    const mine = actions.filter((_, j) => j % n === i)
-    const track = emptyTrack()
-    mine.forEach((k, j) => {
-      track[(offset(i) + Math.floor((j * CFG.steps) / mine.length)) % CFG.steps] = k
-    })
-    return track
-  })
-}
-
-/** Variations d'un dosage : une ou deux actions de plus ou de moins, ou un échange. */
-function moves(kinds: number): number[][] {
-  const out: number[][] = []
-  const move = (changes: [number, number][]) => {
-    const m = [0, 0, 0, 0]
-    for (const [i, x] of changes) m[i]! += x
-    out.push(m)
+/** Ce que donne une machine qui tourne depuis longtemps, calculé sans jouer la partie. */
+function predict(S: GameState, beats: Beats): Forecast {
+  const dt = stepDur(S)
+  const cooling = Math.exp(-CFG.passive * dt)
+  const recovery = 1 - Math.exp(-dt / CFG.demandTau)
+  const power = powerMult(S)
+  const gives = { extract: output(S, 'extract') * power, shape: output(S, 'shape') * power }
+  const add: Record<Action, number> = {
+    extract: heatOf(S, 'extract'),
+    shape: heatOf(S, 'shape'),
+    sell: heatOf(S, 'sell'),
+    cool: -CFG.cool,
   }
-  for (let i = 0; i < kinds; i++) {
-    move([[i, 1]])
-    move([[i, -1]])
-    for (let j = 0; j < kinds; j++) {
-      if (i === j) continue
-      move([[i, -1], [j, 1]])
-      move([[i, -3], [j, 3]])
-      if (i < j) {
-        move([[i, 1], [j, 1]])
-        move([[i, -1], [j, -1]])
-      }
-    }
-  }
-  return out
-}
 
-/** Cherche de proche en proche le dosage qui rapporte le plus, depuis quelques dosages de départ. */
-function search(S: GameState): { mix: number[]; value: number } {
-  const n = S.tracks.length
-  const max = n * cap(S)
-  const known = new Map<string, number>()
-  const value = (mix: number[]): number => {
-    const key = mix.join()
-    let v = known.get(key)
-    if (v === undefined) known.set(key, (v = trial(S, lay(bag(mix), n, (i) => i))))
-    return v
+  // La chaleur d'une boucle est celle de la précédente, atténuée, plus un apport fixe : la boucle
+  // établie se déduit d'une seule boucle partie de zéro.
+  let net = 0
+  for (const beat of beats) {
+    net *= cooling
+    for (const k of beat) net += add[k]
   }
-  const steps = moves(S.flags.cool ? 4 : 3)
-  const share = (...parts: number[]) => [...parts.map((p) => Math.floor(max * p)), 0]
+  let heat = Math.max(0, net / (1 - Math.pow(cooling, CFG.steps)))
 
-  let best = { mix: [0, 0, 0, 0], value: 0 }
-  // Autant de chaque, ou surtout des ventes quand Vente a pris du retard.
-  for (const start of [share(1 / 3, 1 / 3, 1 / 3), share(1 / 6, 1 / 6, 2 / 3), share(1 / 8, 1 / 8, 1 / 2)]) {
-    let here = start
-    let better = true
-    while (better) {
-      better = false
-      for (const m of steps) {
-        const next = here.map((x, i) => x + m[i]!)
-        if (next.some((x) => x < 0) || next.reduce((a, b) => a + b) > max) continue
-        if (value(next) > value(here)) {
-          here = next
-          better = true
+  const sales = beats.flat().filter((k) => k === 'sell').length
+  const asked = sales * output(S, 'sell') * power
+  let dem = 1
+  let made = asked
+  const f: Forecast = { peak: 0, money: 0, made: 0, asked, hm: 1 }
+  for (let loop = 0; loop < LOOPS; loop++) {
+    let extracted = 0
+    let shaped = 0
+    let money = 0
+    let peak = 0
+    let hms = 0
+    let producing = 0
+    const n = sales ? Math.min(asked, made) / sales : 0
+    for (const beat of beats) {
+      heat *= cooling
+      dem += (1 - dem) * recovery
+      for (const k of beat) {
+        const hm = hotYield(S, heat)
+        if (k === 'extract' || k === 'shape') {
+          const out = gives[k] * hm
+          if (k === 'extract') extracted += out
+          else shaped += out
+          hms += hm
+          producing++
+        } else if (k === 'sell') {
+          const sold = sale(S, dem, n, power)
+          money += sold.money * hm
+          dem = sold.dem
         }
+        if (k === 'cool') heat = Math.max(0, heat - CFG.cool)
+        else heat += add[k]
+        peak = Math.max(peak, heat)
       }
     }
-    if (value(here) > best.value) best = { mix: here, value: value(here) }
+    made = Math.min(extracted, shaped)
+    Object.assign(f, { peak, money, made, hm: producing ? hms / producing : 1 })
   }
-  return best
+  return f
+}
+
+export const forecast = (S: GameState, tracks: Track[]): Forecast => predict(S, beatsOf(tracks))
+
+/** La chaleur la plus haute si ces pistes prennent la suite maintenant, avec la chaleur du moment. */
+function surge(S: GameState, beats: Beats): number {
+  const dt = stepDur(S)
+  const cooling = Math.exp(-CFG.passive * dt)
+  let heat = S.heat
+  let peak = heat
+  for (let i = 1; i <= 3 * CFG.steps; i++) {
+    heat *= cooling
+    for (const k of beats[(S.step + i) % CFG.steps]!) {
+      if (k === 'cool') heat = Math.max(0, heat - CFG.cool)
+      else heat += heatOf(S, k)
+      peak = Math.max(peak, heat)
+    }
+  }
+  return peak
+}
+
+/** Combien de chaque action, dans l'ordre de `ORDER`. */
+type Mix = [number, number, number, number]
+
+/**
+ * Pose un dosage sur les pistes. Chaque sorte est répartie à intervalles réguliers dans la boucle,
+ * Refroidir d'abord ; avec `rng`, le départ de chaque sorte et un léger décalage sont tirés au hasard.
+ */
+function lay(mix: Mix, n: number, rng?: () => number): Track[] {
+  const random = rng ?? (() => 0.5)
+  const total = mix.reduce((a, b) => a + b, 0)
+  const load: number[] = Array(CFG.steps).fill(0)
+  /** Le temps libre le plus proche de la position voulue, sans dépasser la charge des autres. */
+  const place = (at: number, room: number): number => {
+    for (let d = 0; d < CFG.steps; d++) {
+      for (const s of [at + d, at - d]) {
+        const i = ((s % CFG.steps) + CFG.steps) % CFG.steps
+        if (load[i]! < room) return i
+      }
+    }
+    return load.indexOf(Math.min(...load))
+  }
+  const beats: Beats = Array.from({ length: CFG.steps }, () => [])
+  const put = (k: Action, position: number, room: number) => {
+    const s = place(Math.floor(position * CFG.steps), room)
+    load[s]!++
+    beats[s]!.push(k)
+  }
+
+  const cools = mix[3]
+  const phase = random()
+  for (let j = 0; j < cools; j++) put('cool', (j + phase) / cools, Math.ceil(cools / CFG.steps))
+
+  // Les autres sortes s'entremêlent, chacune gardant son intervalle régulier.
+  const others = ORDER.slice(0, 3)
+    .flatMap((k, i) => {
+      const start = random()
+      return Array.from({ length: mix[i]! }, (_, j) => ({ k, at: (j + start + (random() - 0.5) / 2) / mix[i]! }))
+    })
+    .sort((a, b) => a.at - b.at)
+  const shift = random() / CFG.steps
+  others.forEach((o, j) => put(o.k, (j + 0.5) / others.length + shift, Math.min(n, Math.ceil(total / CFG.steps))))
+
+  // Chaque temps va sur les pistes les moins remplies.
+  const tracks = Array.from({ length: n }, emptyTrack)
+  const filled: number[] = Array(n).fill(0)
+  beats.forEach((beat, s) => {
+    const free = tracks
+      .map((_, i) => ({ i, tie: random() }))
+      .sort((a, b) => filled[a.i]! - filled[b.i]! || a.tie - b.tie)
+    beat.forEach((k, j) => {
+      const { i } = free[j]!
+      tracks[i]![s] = k
+      filled[i]!++
+    })
+  })
+  return tracks
 }
 
 /**
- * Remplace les actions par le meilleur dosage trouvé, placé au hasard : une mélodie différente à chaque
- * fois. Les tirages qui surchauffent sont écartés.
+ * Le dosage qui rapporte le plus par boucle sans dépasser la chaleur permise. Pour chaque nombre de Ventes
+ * et de Refroidir, Extraire et Façonner sont juste ce qu'il faut pour fournir les ventes : le stock de
+ * pièces ne baisse pas. Seule exception, une unique Vente trop grosse pour être fournie.
+ */
+export function bestMix(S: GameState): Mix | null {
+  const n = S.tracks.length
+  const max = n * cap(S)
+  const power = powerMult(S)
+  const extract = output(S, 'extract') * power
+  const shape = output(S, 'shape') * power
+  const sell = output(S, 'sell') * power
+
+  let best: { mix: Mix; money: number; size: number } | null = null
+  // Après plusieurs nombres de Ventes intenables de suite, les suivants le sont aussi.
+  for (let v = 1, misses = 0; v < max && misses < 4; v++) {
+    // Au-delà des premiers qui tiennent, refroidir davantage ne fait que baisser le rendement.
+    let held = 0
+    cooling: for (let c = 0; c <= (S.flags.cool ? max - v : 0) && held < 3; c++) {
+      let hm = hotYield(S, CFG.optimizeHeat)
+      for (let tries = 0; tries < 8; tries++) {
+        let e = Math.max(1, Math.ceil((v * sell) / (extract * hm)))
+        let f = Math.max(1, Math.ceil((v * sell) / (shape * hm)))
+        const room = max - v - c
+        const short = e + f > room
+        if (short) {
+          if (room < 2) break cooling
+          // Plus assez de places : Extraire et Façonner se partagent celles qui restent.
+          f = Math.max(1, Math.min(room - 1, Math.round((room * extract) / (extract + shape))))
+          e = room - f
+        }
+        let r = predict(S, beatsOf(lay([e, f, v, c], n)))
+        if (r.peak > CFG.optimizeHeat) break
+        // Une Vente unique trop en avance pour être fournie reste la meilleure machine possible.
+        if (r.made >= r.asked || (short && v === 1)) {
+          held++
+          // Les places libres peuvent encore chauffer : Extraire ou Façonner en plus, tant que ça rapporte.
+          for (const step of [8, 4, 2, 1]) {
+            while (e + f + v + c + step <= max) {
+              let [e2, f2] = [e, f]
+              for (let i = 0; i < step; i++) e2 * extract <= f2 * shape ? e2++ : f2++
+              const next = predict(S, beatsOf(lay([e2, f2, v, c], n)))
+              if (next.peak > CFG.optimizeHeat || next.money <= r.money * (1 + 0.001 * step)) break
+              ;[e, f, r] = [e2, f2, next]
+            }
+          }
+          const size = e + f + v + c
+          if (!best || r.money > best.money * 1.001 || (r.money > best.money * 0.999 && size < best.size)) {
+            best = { mix: [e, f, v, c], money: r.money, size }
+          }
+          break
+        }
+        // Refroidir davantage ne laisserait que moins de places.
+        if (short) break cooling
+        // La chaleur réelle donne moins que prévu : viser un rendement plus bas, donc plus d'actions.
+        hm = Math.min(r.hm, hm * 0.95)
+      }
+    }
+    misses = held ? 0 : misses + 1
+  }
+  return best?.mix ?? null
+}
+
+/**
+ * Remplace les actions par le meilleur dosage, placé au hasard : une mélodie différente à chaque fois.
+ * Les tirages qui surchaufferaient sont écartés.
  */
 export function optimize(S: GameState): Result {
   if (!canOptimize(S)) return { ok: false, events: [] }
+  const mix = bestMix(S)
+  if (!mix) return { ok: false, events: [] }
   const n = S.tracks.length
-  const { mix, value } = search(S)
-  let chosen = lay(bag(mix), n, (i) => i)
-  let reached = 0
-  for (let draw = 0; draw < DRAWS && reached < GOOD * value; draw++) {
-    const actions = bag(mix)
-    for (let i = actions.length - 1; i > 0; i--) {
-      const j = Math.floor(nextRandom(S) * (i + 1))
-      ;[actions[i], actions[j]] = [actions[j]!, actions[i]!]
-    }
-    const offsets = Array.from({ length: n }, () => Math.floor(nextRandom(S) * CFG.steps))
-    const tracks = lay(actions, n, (i) => offsets[i]!)
-    const v = trial(S, tracks)
-    if (v > reached) {
-      reached = v
+  const rng = () => nextRandom(S)
+
+  let chosen = lay(mix, n)
+  const supply = forecast(S, chosen).made
+  let worst = Infinity
+  for (let draw = 0; draw < DRAWS && worst > CFG.optimizeHeat; draw++) {
+    const tracks = lay(mix, n, rng)
+    const beats = beatsOf(tracks)
+    const r = predict(S, beats)
+    if (r.made < Math.min(r.asked, supply)) continue
+    const heat = Math.max(r.peak, surge(S, beats))
+    if (heat < worst) {
+      worst = heat
       chosen = tracks
     }
   }

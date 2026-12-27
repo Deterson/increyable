@@ -92,7 +92,7 @@ export function purchaseNotes(degree: number): PurchaseNote[] {
 }
 
 /** Degré du dernier niveau d'amélioration, où le vibrato atteint son maximum. */
-const LAST_DEGREE = 29
+export const LAST_DEGREE = 29
 
 /** Vibrato d'un son d'achat, d'autant plus large que le niveau est élevé. */
 export const purchaseVibrato = (degree: number): Tone['vibrato'] =>
@@ -268,8 +268,8 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
       const { wave, volume, lowpass } = SHEPARD_VOICES[voice]!
       const peak = 0.09 * TRACK_TONES[0]!.volume * level * volume
       note(ac, wave, freq, peak, ac.currentTime, 1, 0, { detune: 0, wave, volume: 1, lowpass, vibrato, length })
-      // La clochette tient à cette partielle, qui n'est pas une harmonique.
-      if (act > 1) note(ac, 'sine', freq * 2.76, peak * 0.3, ac.currentTime, 1, 0, { detune: 0, wave: 'sine', volume: 1, vibrato, length: length / 2 })
+      // La clochette tient à cette seconde sinusoïde, à trois fois la note pour rester juste.
+      if (act > 1) note(ac, 'sine', freq * 3, peak * 0.3, ac.currentTime, 1, 0, { detune: 0, wave: 'sine', volume: 1, vibrato, length: length / 2 })
     }
   }
 

@@ -4,7 +4,7 @@ import {
   ORDER,
   canOptimize,
   optimize,
-  trial,
+  forecast,
   GIVE_BOOST,
   GIVE_KEYS,
   JUMP,
@@ -519,6 +519,19 @@ describe('machine optimale aléatoire', () => {
     return S
   }
   const count = (S: GameState, k: Action) => S.tracks.flat().filter((c) => c === k).length
+  /** Fait tourner la machine `loops` boucles et compte les surchauffes. */
+  const run = (S: GameState, loops: number) => {
+    let jams = 0
+    for (let i = 0; i < loops * CFG.steps; i++) jams += tick(S, stepDur(S)).filter((e) => e.type === 'jam').length
+    return jams
+  }
+  /** Une fin d'acte 2 : quatre pistes pleines, Vente très en avance sur le reste. */
+  const late4 = () => {
+    const S = ready({ piste: 3, cell: 8, ext: 15, fac: 15, ven: 17, qual: 12, cool: 10, tempo: 4 })
+    S.act = 2
+    S.tracks = Array.from({ length: 4 }, emptyTrack)
+    return S
+  }
 
   it('demande le Fordisme et une machine qu’on peut encore modifier', () => {
     const S = ready({ fordism: 0 })
@@ -535,7 +548,33 @@ describe('machine optimale aléatoire', () => {
     expect(optimize(S).events).toEqual([{ type: 'edit' }])
     for (const t of S.tracks) expect(t.filter(Boolean).length).toBeLessThanOrEqual(cap(S))
     for (const k of ['extract', 'shape', 'sell'] as const) expect(count(S, k)).toBeGreaterThan(0)
-    expect(trial(S, S.tracks)).toBeGreaterThan(trial(S, canon(3, cap(S))))
+    const canonical = canon(3, cap(S))
+    expect(forecast(S, S.tracks).money).toBeGreaterThan(forecast(S, canonical).money)
+  })
+
+  it('ne surchauffe pas, même lancée à chaud, et le stock de pièces ne baisse pas', () => {
+    for (const make of [ready, late4, () => ready({ cool: 0, tempo: 6, cell: 8 })]) {
+      for (const heat of [0, 60, 95]) {
+        const S = make()
+        S.heat = heat
+        S.pieces = 1000
+        S.brut = 1000
+        optimize(S)
+        expect(run(S, 10)).toBe(0)
+        const stock = S.pieces
+        expect(run(S, 30)).toBe(0)
+        expect(S.pieces).toBeGreaterThanOrEqual(stock - 1e-6)
+      }
+    }
+  })
+
+  it('prévoit ce que le moteur rapporte vraiment', () => {
+    const S = late4()
+    optimize(S)
+    run(S, 30)
+    const before = S.total
+    run(S, 10)
+    expect((S.total - before) / 10 / forecast(S, S.tracks).money).toBeCloseTo(1, 2)
   })
 
   it('change de mélodie à chaque fois, avec le même dosage', () => {

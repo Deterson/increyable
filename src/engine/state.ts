@@ -1,6 +1,6 @@
 import { CFG, GIVE_BOOST, GIVE_KEYS, UPGRADES } from './balance.ts'
 import type { Waived } from './tracks.ts'
-import type { BuyKey, GameState, GiveKey, UpgradeKey } from './types.ts'
+import type { Action, BuyKey, GameState, GiveKey, UpgradeKey } from './types.ts'
 
 export function fresh(seed: number, replay = 0): GameState {
   return {
@@ -64,8 +64,28 @@ export const cost = (S: GameState, k: BuyKey): number =>
 export const cap = (S: GameState): number => CFG.baseCap + lv(S, 'cell')
 
 /** Rendement à chaud : ×1 à froid, près de ×2 à la limite, le tout relevé par l'Isolation. */
-export const hotYield = (S: GameState): number =>
-  1 + CFG.coolYield * lv(S, 'cool') + Math.min(S.heat, CFG.heatMax) / CFG.heatMax
+export const hotYield = (S: GameState, heat = S.heat): number =>
+  1 + CFG.coolYield * lv(S, 'cool') + Math.min(heat, CFG.heatMax) / CFG.heatMax
+
+/** Ce qu'une action produit, traite ou écoule selon ses améliorations, avant tout multiplicateur. */
+export const output = (S: GameState, k: 'extract' | 'shape' | 'sell'): number => {
+  const [base, up] = ({ extract: [CFG.ext, 'ext'], shape: [CFG.fac, 'fac'], sell: [CFG.ven, 'ven'] } as const)[k]
+  return base * Math.pow(CFG.factor.yield, lv(S, up))
+}
+
+/** Chaleur ajoutée par une action. */
+export const heatOf = (S: GameState, k: Action): number => CFG.heat[k] * Math.pow(CFG.factor.cool, lv(S, 'cool'))
+
+/**
+ * Vente de `n` pièces à la demande `dem` : les crédits avant rendement, et la demande qui reste.
+ * Le prix est érodé par la demande, puis le bonus de Qualité s'ajoute sur chaque pièce.
+ * Une vente puissante écoule plus de pièces sans faire chuter le prix davantage.
+ */
+export function sale(S: GameState, dem: number, n: number, power: number): { money: number; dem: number } {
+  const q = CFG.sens / Math.pow(CFG.factor.yield, lv(S, 'ven'))
+  const left = Math.exp((-q * n) / power)
+  return { money: (CFG.price * power * dem * (1 - left)) / q + priceBonus(S) * n, dem: dem * left }
+}
 
 /** Nombre de fois que compte une action de la machine. La Puissance ne vaut qu'à l'acte 1. */
 export const powerMult = (S: GameState): number => (S.act === 1 ? CFG.power[lv(S, 'power')]! : 1)
