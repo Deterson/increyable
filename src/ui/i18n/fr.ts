@@ -132,9 +132,9 @@ export const fr = {
     autonomy: (level: string, gains: string, drift: string) => `Autonomie ${level} : gains ${gains}, dérive ${drift}`,
     verified: (efficiency: string) => `Vérifié : ${efficiency}`,
     claims: (efficiency: string) => `Annonce : ${efficiency}`,
-    check: (cost: number) => `Vérifier ${cost}`,
-    fix: (cost: number) => `Recadrer ${cost}`,
-    spread: (cost: number, from: string, to: string) => `Diffuser ma machine actuelle (${cost}) : ${from} → ${to} / s`,
+    check: (cost: number) => `Vérifier (${cost} A.)`,
+    fix: (cost: number) => `Recadrer (${cost} A.)`,
+    spread: (cost: number, from: string, to: string) => `Diffuser ma machine actuelle (${cost} A.) : ${from} → ${to} / s`,
   },
 
   end: {
