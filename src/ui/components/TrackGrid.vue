@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { analyse, gone, waived } from '../../engine/index.ts'
+import { analyse, gone, lv, waived } from '../../engine/index.ts'
 import type { Cell } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { rulesText } from '../text.ts'
@@ -11,6 +11,8 @@ const game = useGame()
 const S = game.state
 
 const editable = computed(() => !gone(S.value, 'rec'))
+/** Le temps joué ; aucun sans Tête de lecture. */
+const playing = computed(() => (lv(S.value, 'head') ? S.value.step : -1))
 const colorless = computed(() => gone(S.value, 'col'))
 
 const rows = computed(() => {
@@ -38,7 +40,7 @@ function label(track: number, at: number, k: Cell): string {
           v-for="c in r.cells"
           :key="c.at"
           class="cell"
-          :class="{ mono: c.mono, on: c.at === S.step }"
+          :class="{ mono: c.mono, on: c.at === playing }"
           :data-k="c.k ?? undefined"
           :disabled="!editable"
           :aria-label="label(r.i, c.at, c.k)"

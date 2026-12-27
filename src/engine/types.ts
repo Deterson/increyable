@@ -12,6 +12,7 @@ export type UpgradeKey =
   | 'cool'
   | 'tempo'
   | 'erase'
+  | 'head'
   | 'fordism'
   | 'deleg'
   | 'agent'
@@ -98,6 +99,8 @@ export interface GameState {
 export type GameEvent =
   | { type: 'fire'; action: Action; out: number; mult: number; src: 'track' | 'hand'; track?: number }
   | { type: 'step' }
+  /** Sans Tête de lecture : la machine a fait d'un coup tout ce qu'elle contient. */
+  | { type: 'work' }
   | { type: 'jam' }
   | { type: 'unjam' }
   | { type: 'unlock'; action: Action }

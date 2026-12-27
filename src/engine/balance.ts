@@ -101,6 +101,7 @@ export const UPGRADES: Record<UpgradeKey, UpgradeDef> = {
   cool: { base: 60, growth: 2.3, max: 8 },
   tempo: { base: 200, growth: 3, max: 6 },
   erase: { base: 250, growth: 1, max: 1 },
+  head: { base: 100, growth: 1, max: 1 },
   fordism: { base: 500, growth: 1, max: 1 },
   deleg: { base: CFG.delegCost, growth: 1, max: 1, pivot: true },
   agent: { base: 3000, growth: 2.2, max: 8, act: 2 },
@@ -128,7 +129,7 @@ export const JUMP = {
   /** Secondes simulées pour mesurer le gain de la machine. */
   settle: 60,
   act2: {
-    ups: { piste: 3, cell: 4, ext: 6, fac: 6, ven: 6, qual: 4, cool: 3, tempo: 2, erase: 1, deleg: 1 } as Partial<Record<UpgradeKey, number>>,
+    ups: { piste: 3, cell: 4, ext: 6, fac: 6, ven: 6, qual: 4, cool: 3, tempo: 2, erase: 1, head: 1, deleg: 1 } as Partial<Record<UpgradeKey, number>>,
     cr: 6000,
     total: 20000,
     tracks: 4,

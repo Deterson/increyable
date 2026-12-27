@@ -27,6 +27,7 @@ import {
   giveUp,
   nextGame,
   jumpTo,
+  loopProgress,
   nextRandom,
   press,
   said,
@@ -46,7 +47,11 @@ const track = (cells: Partial<Record<number, Action>>): Track => {
 }
 
 /** Avance d'exactement un temps. */
-const step = (S: GameState): GameEvent[] => tick(S, stepDur(S))
+/** Avance d'un temps, avec la Tête de lecture : les actions se jouent une à une. */
+const step = (S: GameState): GameEvent[] => {
+  S.ups.head = 1
+  return tick(S, stepDur(S))
+}
 const steps = (S: GameState, n: number): GameEvent[] => Array.from({ length: n }, () => step(S)).flat()
 const fires = (ev: GameEvent[]) => ev.flatMap((e) => (e.type === 'fire' ? [e] : []))
 
@@ -175,6 +180,7 @@ describe('résolution d’un temps', () => {
     const S = fresh(1)
     S.tracks = [track({ 1: 'extract' }), track({ 1: 'extract' })]
     S.heat = CFG.heatMax - 1
+    S.ups.head = 1
     S.acc = stepDur(S)
     expect(tick(S, 0.001)).toContainEqual({ type: 'jam' })
   })
@@ -366,6 +372,55 @@ describe('actions sur les cases', () => {
     const r = cycle(S, 0, 8)
     expect(r.ok).toBe(false)
     expect(r.events).toEqual([{ type: 'full' }])
+  })
+})
+
+describe('sans Tête de lecture', () => {
+  const loop = (S: GameState): GameEvent[] => Array.from({ length: CFG.steps }, () => tick(S, stepDur(S))).flat()
+  const machine = (...tracks: Track[]) => {
+    const S = fresh(1)
+    S.tracks = tracks
+    return S
+  }
+
+  it('la machine fait tout d’un coup à la fin de la boucle, dans l’ordre des actions', () => {
+    const S = machine(track({ 1: 'sell', 5: 'shape', 9: 'extract' }))
+    for (let i = 0; i < CFG.steps - 1; i++) expect(fires(tick(S, stepDur(S)))).toEqual([])
+    const ev = tick(S, stepDur(S))
+    expect(fires(ev).map((e) => e.action)).toEqual(['extract', 'shape', 'sell'])
+    expect(ev).toContainEqual({ type: 'work' })
+    expect(S.cr).toBeGreaterThan(0)
+  })
+
+  it('la surchauffe est jugée après tout le lot, Refroidir compris', () => {
+    const hot = machine(track({ 1: 'extract', 5: 'shape' }))
+    hot.heat = 250
+    expect(loop(hot).filter((e) => e.type === 'jam')).toHaveLength(1)
+    expect(fires(loop(machine(track({ 1: 'extract' })))).length).toBe(1)
+    const cooled = machine(track({ 1: 'extract', 5: 'shape' }), track({ 1: 'cool', 5: 'cool' }))
+    cooled.flags.cool = true
+    // Sans le refroidissement, la chaleur dépasserait 100.
+    cooled.heat = 200
+    const ev = loop(cooled)
+    expect(fires(ev)).toHaveLength(4)
+    expect(ev.some((e) => e.type === 'jam')).toBe(false)
+  })
+
+  it('travaille même vide, et plus du tout une fois la Tête de lecture achetée', () => {
+    const S = machine(emptyTrack())
+    expect(loop(S)).toContainEqual({ type: 'work' })
+    S.ups.head = 1
+    expect(loop(S)).not.toContainEqual({ type: 'work' })
+  })
+
+  it('la boucle repart à zéro quand on installe la machine', () => {
+    const S = fresh(1)
+    S.step = 9
+    S.cr = CFG.rec
+    buy(S, 'rec')
+    expect(loopProgress(S)).toBe(0)
+    expect(avail(S, 'head')).toBe(true)
+    expect(avail(fresh(1), 'head')).toBe(false)
   })
 })
 

@@ -30,7 +30,9 @@ export const MIGRATIONS: Record<number, Migration> = {
     const { accord: _seen, edit: _edit, ...seen } = (s.seen ?? {}) as Record<string, unknown>
     const flags = s.flags as { cool?: boolean } | undefined
     const { rec: _rec, ...state } = s
-    return { ...state, ups: edit ? { ...ups, erase: edit } : ups, seen, flags: { cool: !!flags?.cool } }
+    // Les pistes d'avant jouaient déjà : ces parties ont la Tête de lecture.
+    const head = Array.isArray(s.tracks) && s.tracks.length ? { head: 1 } : {}
+    return { ...state, ups: { ...ups, ...(edit ? { erase: edit } : {}), ...head }, seen, flags: { cool: !!flags?.cool } }
   },
 }
 

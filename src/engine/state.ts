@@ -63,6 +63,9 @@ export const cost = (S: GameState, k: BuyKey): number =>
 /** Actions maximum par piste. */
 export const cap = (S: GameState): number => CFG.baseCap + lv(S, 'cell')
 
+/** Avancement de la boucle en cours, de 0 à 1. */
+export const loopProgress = (S: GameState): number => ((S.step + S.acc / stepDur(S)) % CFG.steps) / CFG.steps
+
 export const stepDur = (S: GameState): number => CFG.step * Math.pow(CFG.factor.tempo, lv(S, 'tempo'))
 
 /** Multiplicateur de gains issu de l'acte 3. */

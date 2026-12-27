@@ -67,6 +67,11 @@ describe('sauvegarde', () => {
     expect(S.seen).toEqual({})
   })
 
+  it('donne la Tête de lecture aux parties qui avaient déjà des pistes', () => {
+    const S = decode(JSON.stringify({ version: 3, state: { cr: 5, tracks: [['sell']], ups: {} } }))!
+    expect(S.ups).toEqual({ head: 1 })
+  })
+
   it('renomme les actions d’une sauvegarde de version 1', () => {
     const raw = JSON.stringify({
       version: 1,

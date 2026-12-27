@@ -85,8 +85,14 @@ export function createGame(storage: Storage) {
     if (S.act !== chordAct) markAct()
     const audible = fires.length <= AUDIBLE_FIRES
     const echo = voices(S.act, S.gave.length, stepDur(S))
+    // Sans Tête de lecture, les pistes ne jouent pas : la machine n'a que son petit coup.
+    const sequenced = lv(S, 'head') > 0
     for (const e of fires) {
       lastFire[e.action] = { out: e.out, mult: e.mult }
+      if (e.src === 'track' && !sequenced) {
+        flash(e.action, 110)
+        continue
+      }
       if (!audible) continue
       if (e.src === 'track') flash(e.action, 110)
       sound.blip(e.action, e.mult, S.act, S.loops - chordBase, echo, toneOf(S.act, e.track), stepDur(S))
@@ -169,6 +175,8 @@ export function createGame(storage: Storage) {
       dt -= d
     }
     consume(fires)
+    // Un seul coup, même après un long rattrapage.
+    if (others.some((e) => e.type === 'work')) sound.tick()
     announce(others)
     publish()
   }

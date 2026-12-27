@@ -33,10 +33,21 @@ function gain(S: GameState, x: number): void {
 
 const heatOf = (S: GameState, k: Action): number => CFG.heat[k] * Math.pow(CFG.factor.cool, lv(S, 'cool'))
 
-/** `track` : la piste qui joue, absente pour un geste à la main. */
-function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: number): void {
+function overheat(S: GameState, ev: GameEvent[]): void {
+  if (S.heat < CFG.heatMax || S.jam) return
+  S.heat = CFG.heatMax
+  S.jam = CFG.jam
+  S.jams++
+  ev.push({ type: 'jam' })
+}
+
+/**
+ * `track` : la piste qui joue, absente pour un geste à la main.
+ * `later` : la surchauffe sera jugée après, une fois toutes les actions simultanées faites.
+ */
+function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: number, later = false): void {
   const src = track === undefined ? 'hand' : 'track'
-  const hm = 1 + S.heat / CFG.heatMax
+  const hm = 1 + Math.min(S.heat, CFG.heatMax) / CFG.heatMax
   const y = CFG.factor.yield
   let out = 0
   if (k === 'extract') {
@@ -63,32 +74,45 @@ function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: nu
     S.heat -= out
   }
   S.heat += heatOf(S, k)
-  if (S.heat >= CFG.heatMax && !S.jam) {
-    S.heat = CFG.heatMax
-    S.jam = CFG.jam
-    S.jams++
-    ev.push({ type: 'jam' })
-  }
+  if (!later) overheat(S, ev)
   ev.push({ type: 'fire', action: k, out, mult, src, track })
 }
 
+/** Les actions posées sur les temps `steps`, dans l'ordre où elles se résolvent. */
+function actions(S: GameState, steps: number[]): [Action, CellInfo, number][] {
+  const A = analyse(S.tracks, waived(S))
+  const todo: [Action, CellInfo, number][] = []
+  for (const s of steps) {
+    S.tracks.forEach((t, i) => {
+      const k = t[s]
+      if (k) todo.push([k, A.cells[i]![s]!, i])
+    })
+  }
+  return todo.sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]))
+}
+
+const ALL_STEPS = Array.from({ length: CFG.steps }, (_, s) => s)
+
+/** Sans Tête de lecture, la machine fait tout d'un coup à la fin de la boucle, quitte à surchauffer. */
+function work(S: GameState, ev: GameEvent[]): void {
+  if (S.jam) return
+  for (const [k, c, i] of actions(S, ALL_STEPS)) fire(S, k, c.mono ? CFG.mono : 1, ev, i, true)
+  ev.push({ type: 'work' })
+  overheat(S, ev)
+}
+
 function doStep(S: GameState, ev: GameEvent[]): void {
+  const head = lv(S, 'head') > 0
   S.step = (S.step + 1) % CFG.steps
   if (S.step === 0 && S.tracks.length) {
+    if (!head) work(S, ev)
     S.loops++
     S.hist.push(S.own / (CFG.steps * stepDur(S)))
     if (S.hist.length > CFG.histLen) S.hist.shift()
     S.own = 0
   }
-  if (!S.jam) {
-    const A = analyse(S.tracks, waived(S))
-    const todo: [Action, CellInfo, number][] = []
-    S.tracks.forEach((t, i) => {
-      const k = t[S.step]
-      if (k) todo.push([k, A.cells[i]![S.step]!, i])
-    })
-    todo.sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]))
-    for (const [k, c, i] of todo) {
+  if (head && !S.jam) {
+    for (const [k, c, i] of actions(S, [S.step])) {
       if (S.jam) break
       fire(S, k, c.mono ? CFG.mono : 1, ev, i)
     }
@@ -208,8 +232,12 @@ export function buy(S: GameState, k: BuyKey): Result {
     return { ok: false, events: ev }
   }
   S.cr -= c
-  if (k === 'rec') S.tracks.push(emptyTrack())
-  else {
+  if (k === 'rec') {
+    S.tracks.push(emptyTrack())
+    // La première boucle de la machine commence à son installation.
+    S.step = 0
+    S.acc = 0
+  } else {
     S.ups[k] = lv(S, k) + 1
     if (k === 'piste') S.tracks.push(emptyTrack())
     if (k === 'deleg') {
