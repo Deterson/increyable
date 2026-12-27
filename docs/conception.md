@@ -30,12 +30,11 @@ Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY), R po
 - L'enregistrement commence à la première action du joueur, se cale sur le temps le plus proche, et s'arrête après 16 temps ou quand la piste est pleine. Les gestes ont aussi leur effet normal. L'ancienne piste reste intacte si on annule.
 - L'amélioration Retouche permet de modifier une case directement ; un clic droit la vide.
 
-À chaque temps, les actions sont résolues dans l'ordre Extraire, Façonner, Vendre, Refroidir, avec deux règles :
+À chaque temps, les actions sont résolues dans l'ordre Extraire, Façonner, Vendre, Refroidir, avec une règle :
 
-- **Accord.** Seulement après l’amélioration Accord (400 crédits, acte 1). 2, 3 ou 4 actions différentes sur le même temps : ×2, ×3 ou ×4 pour chacune, sauf Refroidir, qui compte dans l’accord sans en profiter. Une action jouée à la main profite de l'accord avec les pistes et n'est jamais pénalisée.
 - **Répétition.** Sur une piste, la même action deux fois de suite (en boucle) : moitié moins.
 
-Des actions identiques sur le même temps comptent et chauffent toutes, sans accord entre elles. L’accord et la répétition poussent vers des pistes décalées, en canon. L’amélioration **Fordisme** (acte 1) supprime la pénalité de répétition.
+Des actions sur un même temps ne se gênent pas et ne se renforcent pas. L’amélioration **Fordisme** (acte 1) supprime la pénalité de répétition.
 
 ## Acte 2 : les agents
 
@@ -57,4 +56,4 @@ Des actions identiques sur le même temps comptent et chauffent toutes, sans acc
 
 ## Rythme mesuré
 
-Par les robots de `sim/`, pas par des joueurs : environ 21 minutes avec des pistes en canon, 30 avec des pistes au hasard. Cet écart est voulu : bien composer doit payer.
+Par les robots de `sim/`, pas par des joueurs : environ 49 minutes avec des pistes en canon, 46 avec des pistes au hasard.

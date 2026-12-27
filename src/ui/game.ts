@@ -157,7 +157,6 @@ export function createGame(storage: Storage) {
           if (e.key !== 'rec') sound.purchase(lv(S, e.key) - 1, S.act)
           if (e.key === 'rec') hint()
           else if (e.key === 'piste') say(t.messages.trackAdded(S.tracks.length))
-          else if (e.key === 'accord') say(t.messages.accord)
           else if (e.key === 'edit') say(t.messages.edit)
           else if (e.key === 'deleg') say(t.messages.delegated)
           else if (e.key === 'renon') say(t.messages.renouncing)

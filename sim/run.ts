@@ -12,7 +12,7 @@ const median = (xs: number[]): number => {
   return s[Math.floor(s.length / 2)]!
 }
 
-for (const layout of ['accords', 'hasard'] as Layout[]) {
+for (const layout of ['canon', 'hasard'] as Layout[]) {
   const minutes: number[] = []
   let unfinished = 0
   for (let seed = 1; seed <= count; seed++) {

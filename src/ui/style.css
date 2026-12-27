@@ -422,28 +422,6 @@ button:disabled {
   border-radius: 2px;
 }
 
-.accord .cells {
-  height: 18px;
-  align-items: end;
-}
-
-.accord span {
-  font-size: 13px;
-  opacity: 0.85;
-}
-
-.accord .cells b {
-  display: block;
-  background: #fff;
-  border-radius: 3px;
-  height: 2px;
-  opacity: 0.35;
-}
-
-.accord .cells b.x {
-  opacity: 1;
-}
-
 .pads {
   display: grid;
   gap: 10px;

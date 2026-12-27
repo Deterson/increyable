@@ -46,13 +46,11 @@ export const fr = {
   },
 
   tracks: {
-    accord: 'Accord',
     record: (track: number) => `Enregistrer la piste ${track}`,
     cancel: (track: number) => `Annuler la piste ${track}`,
     cell: (track: number, beat: number, content: string) => `Piste ${track}, temps ${beat} : ${content}`,
     hiddenAction: 'action',
     empty: 'vide',
-    accordRule: (min: string, max: string) => `Différentes sur le même temps : accord, ${min} à ${max}.`,
     repeatRule: 'La même deux fois de suite sur une piste (pâle) : moitié moins.',
   },
 
@@ -70,7 +68,6 @@ export const fr = {
       cool: 'Isolation',
       tempo: 'Tempo',
       edit: 'Retouche',
-      accord: 'Accord',
       fordism: 'Fordisme',
       deleg: 'Déléguer',
       agent: 'Agent',
@@ -89,7 +86,6 @@ export const fr = {
       cool: (less: string) => `Chaque action chauffe ${less} de moins.`,
       tempo: (faster: string) => `Les boucles tournent ${faster} plus vite.`,
       edit: 'Touche une case pour la changer sans réenregistrer.',
-      accord: (min: string, max: string) => `Des actions différentes sur le même temps : ${min} à ${max}.`,
       fordism: 'Répéter la même action sur une piste ne coûte plus rien.',
       deleg: 'Des agents copient ta machine. Tu ne verras plus les vrais chiffres.',
       agent: 'Reproduit ta machine ailleurs, tant qu’il reste appliqué.',
@@ -190,7 +186,6 @@ export const fr = {
     refused: 'Paiement refusé : il y avait moins que ce que tu croyais. La caisse ferme quelques secondes.',
     checked: (agent: string, efficiency: string) => `${agent} tourne en réalité à ${efficiency}.`,
     spread: 'Tous les agents copient maintenant ta machine actuelle.',
-    accord: 'Essaie de placer des actions différentes sur le même temps : c’est un accord, et il multiplie.',
     trackAdded: (track: number) => `Piste ${track} ajoutée.`,
     edit: 'Touche une case d’une piste pour faire défiler les actions.',
     delegated:

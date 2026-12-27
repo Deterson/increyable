@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { Action } from '../../engine/index.ts'
 import { ORDER, gone } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
-import { fmt, times } from '../format.ts'
+import { fmt } from '../format.ts'
 import { t } from '../i18n/index.ts'
 import { ACTION_KEYS } from '../keys.ts'
 import ActionGlyph from './ActionGlyph.vue'
@@ -18,7 +18,7 @@ function output(k: Action): string {
   if (!f) return ''
   if (f.out < 0.05) return t.noOutput
   const n = k === 'sell' && gone(S.value, 'num') ? '…' : fmt(f.out)
-  return (k === 'cool' ? '−' : '+') + n + (f.mult > 1 ? ` (${times(f.mult)})` : '')
+  return (k === 'cool' ? '−' : '+') + n
 }
 
 // La souris et le doigt jouent au contact ; le clavier passe par le clic (detail = 0).

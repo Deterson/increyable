@@ -2,7 +2,6 @@
 import { CFG, GIVE_KEYS, UPGRADES } from './balance.ts'
 import { nextRandom } from './rng.ts'
 import {
-  accordMult,
   agentBase,
   bpNow,
   boost,
@@ -99,7 +98,6 @@ function doStep(S: GameState, ev: GameEvent[]): void {
     // La piste en cours d'enregistrement se tait pendant qu'on la refait.
     const tr = S.tracks.map((t, i) => (S.rec && S.rec.i === i ? emptyTrack() : t))
     const A = analyse(tr, waived(S))
-    const kinds = A.col[S.step]!.length
     const todo: [Action, CellInfo, number][] = []
     tr.forEach((t, i) => {
       const k = t[S.step]
@@ -108,7 +106,7 @@ function doStep(S: GameState, ev: GameEvent[]): void {
     todo.sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]))
     for (const [k, c, i] of todo) {
       if (S.jam) break
-      fire(S, k, accordMult(S, k, kinds) * (c.mono ? CFG.mono : 1), ev, i)
+      fire(S, k, c.mono ? CFG.mono : 1, ev, i)
     }
   }
   ev.push({ type: 'step' })
@@ -171,13 +169,11 @@ export function tick(S: GameState, dt: number): GameEvent[] {
   return ev
 }
 
-/** Geste du joueur. Il profite de l'accord avec les pistes et s'enregistre si une piste est armée. */
+/** Geste du joueur. Il s'enregistre si une piste est armée. */
 export function press(S: GameState, k: Action): Result {
   if (S.jam || S.over || gone(S, 'pads') || (k === 'cool' && !S.flags.cool)) return NO
   const ev: GameEvent[] = []
   const q = nearestStep(S)
-  const set = new Set<Action>(analyse(S.tracks).col[q])
-  set.add(k)
   S.hands++
   const R = S.rec
   if (R) {
@@ -187,7 +183,7 @@ export function press(S: GameState, k: Action): Result {
       if (R.c.filter(Boolean).length >= cap(S)) endRec(S, ev)
     }
   }
-  fire(S, k, accordMult(S, k, set.size), ev)
+  fire(S, k, 1, ev)
   return done(ev)
 }
 
@@ -229,7 +225,6 @@ export function avail(S: GameState, k: BuyKey): boolean {
   const u = UPGRADES[k]
   if (lv(S, k) >= u.max || S.act < (u.act ?? 1)) return false
   if (k !== 'ext' && k !== 'fac' && k !== 'ven' && !S.tracks.length) return false
-  if (k === 'accord' && S.tracks.length < 2) return false
   if (k === 'deleg' && S.tracks.length < CFG.delegTracks) return false
   if (k === 'renon' && S.agents.length < CFG.renonAgents) return false
   return true

@@ -28,9 +28,6 @@ const rows = computed(() => {
 
 const rules = computed(() => rulesText(S.value))
 
-const accord = computed(() => analyse(S.value.tracks).col.map((c) => c.length))
-const HEIGHTS = [2, 2, 7, 12, 18]
-
 function label(track: number, at: number, k: Cell): string {
   const content = !k ? t.tracks.empty : colorless.value ? t.tracks.hiddenAction : t.actions[k]
   return t.tracks.cell(track + 1, at + 1, content)
@@ -63,12 +60,6 @@ function label(track: number, at: number, k: Cell): string {
         >
           <ActionGlyph v-if="c.k" :action="c.k" />
         </button>
-      </div>
-    </div>
-    <div v-if="S.tracks.length > 1 && lv(S, 'accord')" class="row accord">
-      <span>{{ t.tracks.accord }}</span>
-      <div class="cells">
-        <b v-for="(n, at) in accord" :key="at" :class="{ x: n > 1 }" :style="{ height: HEIGHTS[n] + 'px' }"></b>
       </div>
     </div>
     <p v-if="rules" class="rules">{{ rules }}</p>

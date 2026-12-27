@@ -61,6 +61,12 @@ describe('sauvegarde', () => {
     expect(S.replay).toBe(0)
   })
 
+  it('oublie l’amélioration Accord', () => {
+    const S = decode(JSON.stringify({ version: 3, state: { cr: 5, tracks: [], ups: { accord: 1, ext: 2 }, seen: { accord: true } } }))!
+    expect(S.ups).toEqual({ ext: 2 })
+    expect(S.seen).toEqual({})
+  })
+
   it('renomme les actions d’une sauvegarde de version 1', () => {
     const raw = JSON.stringify({
       version: 1,

@@ -9,8 +9,6 @@ export interface CellInfo {
 }
 
 export interface Analysis {
-  /** Actions différentes présentes à chaque temps. */
-  col: Action[][]
   cells: (CellInfo | null)[][]
 }
 
@@ -19,20 +17,11 @@ export interface Waived {
   mono?: boolean
 }
 
-/** Accords par colonne et répétitions. */
+/** Repère les répétitions. */
 export function analyse(tr: Track[], waived: Waived = {}): Analysis {
-  const col: Action[][] = []
-  const cells: (CellInfo | null)[][] = tr.map(() => Array<CellInfo | null>(CFG.steps).fill(null))
-  for (let s = 0; s < CFG.steps; s++) {
-    const set = new Set<Action>()
-    tr.forEach((t, i) => {
-      const k = t[s]
-      if (!k) return
-      cells[i]![s] = { mono: false }
-      set.add(k)
-    })
-    col[s] = [...set]
-  }
+  const cells: (CellInfo | null)[][] = tr.map((t) =>
+    Array.from({ length: CFG.steps }, (_, s) => (t[s] ? { mono: false } : null)),
+  )
   tr.forEach((t, i) => {
     const p: number[] = []
     t.forEach((k, s) => {
@@ -45,7 +34,7 @@ export function analyse(tr: Track[], waived: Waived = {}): Analysis {
       })
     }
   })
-  return { col, cells }
+  return { cells }
 }
 
 /** Pistes en canon : les actions tournent d'une piste à l'autre. */

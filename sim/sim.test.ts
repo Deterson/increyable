@@ -2,18 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { playGame } from './bot.ts'
 
 describe('robots', () => {
-  it('finissent la partie avec des pistes en canon, en vingt à vingt-six minutes', () => {
-    const r = playGame('accords', 1)
+  it('finissent la partie avec des pistes en canon, en moins d’une heure', () => {
+    const r = playGame('canon', 1)
     expect(r.finished).toBe(true)
-    expect(r.minutes).toBeGreaterThan(18)
-    expect(r.minutes).toBeLessThan(26)
+    expect(r.minutes).toBeGreaterThan(40)
+    expect(r.minutes).toBeLessThan(60)
   })
 
-  it('finissent la partie avec des pistes au hasard, plus lentement', () => {
-    const accords = playGame('accords', 1)
-    const hasard = playGame('hasard', 1)
-    expect(hasard.finished).toBe(true)
-    expect(hasard.minutes).toBeGreaterThan(accords.minutes * 1.3)
+  it('finissent aussi la partie avec des pistes au hasard', () => {
+    expect(playGame('hasard', 1).finished).toBe(true)
   })
 
   it('rejouent la même partie avec la même graine', () => {

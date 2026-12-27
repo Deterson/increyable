@@ -23,7 +23,7 @@ import {
 import type { Action, BuyKey, GameState, GiveKey, UpgradeKey } from '../src/engine/index.ts'
 
 /** Pistes bien agencées (canon) ou posées au hasard. */
-export type Layout = 'accords' | 'hasard'
+export type Layout = 'canon' | 'hasard'
 
 export interface Report {
   layout: Layout
@@ -60,7 +60,7 @@ export function playGame(layout: Layout, seed: number): Report {
     const nt = S.tracks.length
     const c = cap(S)
     S.tracks =
-      layout === 'accords'
+      layout === 'canon'
         ? canon(nt, c)
         : Array.from({ length: nt }, (_, i) => {
             const t = emptyTrack()
@@ -101,9 +101,6 @@ export function playGame(layout: Layout, seed: number): Report {
       const want: BuyKey[] =
         S.act === 1 && S.tracks.length >= CFG.delegTracks && S.cr > CFG.delegCost
           ? ['deleg']
-          : // Comme un joueur, il met de côté pour l'Accord dès qu'il est proposé.
-            avail(S, 'accord')
-            ? ['accord']
           : S.act === 2 && S.agents.length >= CFG.renonAgents && S.cr > CFG.giveCost
             ? ['renon']
             : UPGRADE_KEYS.filter((k) => avail(S, k) && !UPGRADES[k].pivot).sort((a, b) => cost(S, a) - cost(S, b))
