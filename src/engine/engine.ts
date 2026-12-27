@@ -35,19 +35,8 @@ function gain(S: GameState, x: number): void {
 
 const heatOf = (S: GameState, k: Action): number => CFG.heat[k] * Math.pow(CFG.factor.cool, lv(S, 'cool'))
 
-function overheat(S: GameState, ev: GameEvent[]): void {
-  if (S.heat < CFG.heatMax || S.jam) return
-  S.heat = CFG.heatMax
-  S.jam = CFG.jam
-  S.jams++
-  ev.push({ type: 'jam' })
-}
-
-/**
- * `track` : la piste qui joue, absente pour un geste à la main.
- * `later` : la surchauffe sera jugée après, une fois toutes les actions simultanées faites.
- */
-function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: number, later = false): void {
+/** `track` : la piste qui joue, absente pour un geste à la main. */
+function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: number): void {
   const src = track === undefined ? 'hand' : 'track'
   const hm = hotYield(S)
   // La Puissance fait compter plusieurs fois les actions de la machine, sans chauffer davantage.
@@ -64,12 +53,12 @@ function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: nu
     S.pieces += out
   }
   if (k === 'sell') {
-    const n = Math.min(S.pieces, CFG.ven * Math.pow(y, lv(S, 'ven')) * power)
+    const n = Math.min(S.pieces, CFG.ven * Math.pow(y, lv(S, 'ven')))
     const q = CFG.sens / Math.pow(y, lv(S, 'ven'))
-    // Une vente puissante écoule plus de pièces sans faire chuter le prix davantage.
-    const g = (price(S) * mult * power * hm * S.dem * (1 - Math.exp((-q * n) / power))) / q
+    // La Puissance ne multiplie que les crédits : les pièces vendues et la baisse du prix restent les mêmes.
+    const g = (price(S) * mult * power * hm * S.dem * (1 - Math.exp(-q * n))) / q
     S.pieces -= n
-    S.dem *= Math.exp((-q * n) / power)
+    S.dem *= Math.exp(-q * n)
     if (src === 'track') S.own += g
     out = g * boost(S)
     gain(S, out)
@@ -79,45 +68,32 @@ function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: nu
     S.heat -= out
   }
   S.heat += heatOf(S, k)
-  if (!later) overheat(S, ev)
+  if (S.heat >= CFG.heatMax && !S.jam) {
+    S.heat = CFG.heatMax
+    S.jam = CFG.jam
+    S.jams++
+    ev.push({ type: 'jam' })
+  }
   ev.push({ type: 'fire', action: k, out, mult, src, track })
 }
 
-/** Les actions posées sur les temps `steps`, dans l'ordre où elles se résolvent. */
-function actions(S: GameState, steps: number[]): [Action, CellInfo, number][] {
-  const A = analyse(S.tracks, waived(S))
-  const todo: [Action, CellInfo, number][] = []
-  for (const s of steps) {
-    S.tracks.forEach((t, i) => {
-      const k = t[s]
-      if (k) todo.push([k, A.cells[i]![s]!, i])
-    })
-  }
-  return todo.sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]))
-}
-
-const ALL_STEPS = Array.from({ length: CFG.steps }, (_, s) => s)
-
-/** Sans Tête de lecture, la machine fait tout d'un coup à la fin de la boucle, quitte à surchauffer. */
-function work(S: GameState, ev: GameEvent[]): void {
-  if (S.jam) return
-  for (const [k, c, i] of actions(S, ALL_STEPS)) fire(S, k, c.mono ? CFG.mono : 1, ev, i, true)
-  ev.push({ type: 'work' })
-  overheat(S, ev)
-}
-
 function doStep(S: GameState, ev: GameEvent[]): void {
-  const head = lv(S, 'head') > 0
   S.step = (S.step + 1) % CFG.steps
   if (S.step === 0 && S.tracks.length) {
-    if (!head) work(S, ev)
     S.loops++
     S.hist.push(S.own / (CFG.steps * stepDur(S)))
     if (S.hist.length > CFG.histLen) S.hist.shift()
     S.own = 0
   }
-  if (head && !S.jam) {
-    for (const [k, c, i] of actions(S, [S.step])) {
+  if (!S.jam) {
+    const A = analyse(S.tracks, waived(S))
+    const todo: [Action, CellInfo, number][] = []
+    S.tracks.forEach((t, i) => {
+      const k = t[S.step]
+      if (k) todo.push([k, A.cells[i]![S.step]!, i])
+    })
+    todo.sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]))
+    for (const [k, c, i] of todo) {
       if (S.jam) break
       fire(S, k, c.mono ? CFG.mono : 1, ev, i)
     }
@@ -239,12 +215,8 @@ export function buy(S: GameState, k: BuyKey): Result {
     return { ok: false, events: ev }
   }
   S.cr -= c
-  if (k === 'rec') {
-    S.tracks.push(emptyTrack())
-    // La première boucle de la machine commence à son installation.
-    S.step = 0
-    S.acc = 0
-  } else {
+  if (k === 'rec') S.tracks.push(emptyTrack())
+  else {
     S.ups[k] = lv(S, k) + 1
     if (k === 'piste') S.tracks.push(emptyTrack())
     if (k === 'deleg') {

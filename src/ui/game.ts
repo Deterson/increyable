@@ -86,7 +86,7 @@ export function createGame(storage: Storage) {
     if (S.act !== chordAct) markAct()
     const audible = fires.length <= AUDIBLE_FIRES
     const echo = voices(S.act, S.gave.length, stepDur(S))
-    // Sans Tête de lecture, les pistes ne jouent pas : la machine n'a que son petit coup.
+    // Sans Tête de lecture, la machine tourne et rapporte en silence.
     const sequenced = lv(S, 'head') > 0
     for (const e of fires) {
       lastFire[e.action] = { out: e.out, mult: e.mult }
@@ -176,8 +176,6 @@ export function createGame(storage: Storage) {
       dt -= d
     }
     consume(fires)
-    // Un seul coup, même après un long rattrapage.
-    if (others.some((e) => e.type === 'work')) sound.tick()
     announce(others)
     publish()
   }

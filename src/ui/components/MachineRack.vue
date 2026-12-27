@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CFG, GIVE_KEYS, canOptimize, gone, loopProgress, lv } from '../../engine/index.ts'
+import { CFG, GIVE_KEYS, canOptimize, gone } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { t } from '../i18n/index.ts'
 import ActionPads from './ActionPads.vue'
@@ -11,8 +11,6 @@ const game = useGame()
 const S = game.state
 
 const finale = computed(() => S.value.gave.length === GIVE_KEYS.length)
-/** Sans Tête de lecture, la barre montre quand la machine va travailler. */
-const cadence = computed(() => (S.value.tracks.length && !lv(S.value, 'head') ? loopProgress(S.value) : null))
 const jam = computed(() => S.value.jam > 0 && !gone(S.value, 'heat'))
 </script>
 
@@ -27,6 +25,5 @@ const jam = computed(() => S.value.jam > 0 && !gone(S.value, 'heat'))
       <button v-if="canOptimize(S)" class="optimize" @click="game.optimize()">{{ t.machine.optimize }}</button>
       <ActionPads v-if="!gone(S, 'pads')" />
     </div>
-    <i v-if="cadence !== null" class="cadence" aria-hidden="true"><b :style="{ width: cadence * 100 + '%' }"></b></i>
   </section>
 </template>

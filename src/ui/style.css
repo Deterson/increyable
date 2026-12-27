@@ -281,22 +281,9 @@ button:disabled {
 /* Machine */
 
 .rack {
-  position: relative;
   background: var(--rack);
   color: #fff;
   padding-block: 18px 22px;
-}
-
-.cadence {
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-}
-
-.cadence b {
-  display: block;
-  height: 100%;
-  background: #fff;
 }
 
 .msg {

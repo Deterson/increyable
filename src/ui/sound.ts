@@ -302,11 +302,5 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
     o.stop(at + length)
   }
 
-  /** Petit coup quand la machine travaille, avant la Tête de lecture. */
-  function tick(): void {
-    if (!enabled.value || !ac) return
-    note(ac, 'triangle', hz('do', 5), 0.05, ac.currentTime, 1, 0, { detune: 0, wave: 'triangle', volume: 1, length: 0.12 })
-  }
-
-  return { enabled, toggle, unlock, blip, purchase, strum, overheat, tick }
+  return { enabled, toggle, unlock, blip, purchase, strum, overheat }
 }

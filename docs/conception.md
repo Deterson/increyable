@@ -27,9 +27,9 @@ Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY). Sur 
 
 - Une boucle fait 16 temps de 0,5 s au départ, la même pour toutes les pistes. Jusqu'à 4 pistes.
 - Une piste contient au plus une action par temps, et 4 actions au départ (12 au maximum).
-- Sans l’amélioration **Tête de lecture** (100 crédits), les pistes ne jouent pas : à la fin de chaque boucle, la machine fait d’un coup toutes les actions posées, et la surchauffe se juge après le lot. Une barre montre l’avancement. La Tête de lecture joue les actions une à une, en musique.
+- La machine tourne et rapporte dès son installation, en silence. L’amélioration **Tête de lecture** (100 crédits) fait entendre ses actions, sans rien changer aux gains.
 - **Machine optimale aléatoire** (débloquée par Fordisme) : pose le dosage d’actions qui rapporte le plus sans surchauffer avec les améliorations du moment, cherché en essayant le moteur, dans un placement tiré au hasard à chaque clic.
-- **Puissance I, II, III** (acte 1 seulement, les agents copient la machine sans elle) : chaque action de la machine compte 2, 3 puis 4 fois (sauf Refroidir), sans chauffer davantage. Une vente puissante écoule plus de pièces sans faire chuter le prix davantage. Les gestes à la main ne changent pas.
+- **Puissance I, II, III** (acte 1 seulement, les agents copient la machine sans elle) : chaque action de la machine compte 2, 3 puis 4 fois (sauf Refroidir), sans chauffer davantage. Pour une Vente, seuls les crédits sont multipliés : elle consomme autant de pièces et fait baisser le prix autant. Les gestes à la main ne changent pas.
 - La **machine** (10 crédits) donne la première piste. On pose une action sur une case d’un clic, et on la change en recliquant. La vider demande l’amélioration **Suppression de case** : clic droit, ou clics successifs jusqu’à la case vide.
 
 À chaque temps, les actions sont résolues dans l'ordre Extraire, Façonner, Vendre, Refroidir, avec une règle :

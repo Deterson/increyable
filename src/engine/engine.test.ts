@@ -32,7 +32,6 @@ import {
   giveUp,
   nextGame,
   jumpTo,
-  loopProgress,
   nextRandom,
   powerMult,
   press,
@@ -53,11 +52,7 @@ const track = (cells: Partial<Record<number, Action>>): Track => {
 }
 
 /** Avance d'exactement un temps. */
-/** Avance d'un temps, avec la Tête de lecture : les actions se jouent une à une. */
-const step = (S: GameState): GameEvent[] => {
-  S.ups.head = 1
-  return tick(S, stepDur(S))
-}
+const step = (S: GameState): GameEvent[] => tick(S, stepDur(S))
 const steps = (S: GameState, n: number): GameEvent[] => Array.from({ length: n }, () => step(S)).flat()
 const fires = (ev: GameEvent[]) => ev.flatMap((e) => (e.type === 'fire' ? [e] : []))
 
@@ -186,7 +181,6 @@ describe('résolution d’un temps', () => {
     const S = fresh(1)
     S.tracks = [track({ 1: 'extract' }), track({ 1: 'extract' })]
     S.heat = CFG.heatMax - 1
-    S.ups.head = 1
     S.acc = stepDur(S)
     expect(tick(S, 0.001)).toContainEqual({ type: 'jam' })
   })
@@ -395,52 +389,31 @@ describe('actions sur les cases', () => {
   })
 })
 
-describe('sans Tête de lecture', () => {
-  const loop = (S: GameState): GameEvent[] => Array.from({ length: CFG.steps }, () => tick(S, stepDur(S))).flat()
-  const machine = (...tracks: Track[]) => {
+describe('Tête de lecture', () => {
+  const play = (head: number) => {
     const S = fresh(1)
-    S.tracks = tracks
-    return S
+    S.ups.head = head
+    S.tracks = [track({ 1: 'extract', 5: 'shape', 9: 'sell' })]
+    return { S, ev: steps(S, CFG.steps * 3) }
   }
 
-  it('la machine fait tout d’un coup à la fin de la boucle, dans l’ordre des actions', () => {
-    const S = machine(track({ 1: 'sell', 5: 'shape', 9: 'extract' }))
-    for (let i = 0; i < CFG.steps - 1; i++) expect(fires(tick(S, stepDur(S)))).toEqual([])
-    const ev = tick(S, stepDur(S))
-    expect(fires(ev).map((e) => e.action)).toEqual(['extract', 'shape', 'sell'])
-    expect(ev).toContainEqual({ type: 'work' })
+  it('la machine tourne et rapporte dès le début, une action après l’autre', () => {
+    const { S, ev } = play(0)
+    expect(fires(ev).slice(0, 3).map((e) => e.action)).toEqual(['extract', 'shape', 'sell'])
     expect(S.cr).toBeGreaterThan(0)
   })
 
-  it('la surchauffe est jugée après tout le lot, Refroidir compris', () => {
-    const hot = machine(track({ 1: 'extract', 5: 'shape' }))
-    hot.heat = 250
-    expect(loop(hot).filter((e) => e.type === 'jam')).toHaveLength(1)
-    expect(fires(loop(machine(track({ 1: 'extract' })))).length).toBe(1)
-    const cooled = machine(track({ 1: 'extract', 5: 'shape' }), track({ 1: 'cool', 5: 'cool' }))
-    cooled.flags.cool = true
-    // Sans le refroidissement, la chaleur dépasserait 100.
-    cooled.heat = 200
-    const ev = loop(cooled)
-    expect(fires(ev)).toHaveLength(4)
-    expect(ev.some((e) => e.type === 'jam')).toBe(false)
+  it('ne change rien à ce que la machine rapporte', () => {
+    expect(play(1).S.cr).toBe(play(0).S.cr)
+    expect(play(1).ev).toEqual(play(0).ev)
   })
 
-  it('travaille même vide, et plus du tout une fois la Tête de lecture achetée', () => {
-    const S = machine(emptyTrack())
-    expect(loop(S)).toContainEqual({ type: 'work' })
-    S.ups.head = 1
-    expect(loop(S)).not.toContainEqual({ type: 'work' })
-  })
-
-  it('la boucle repart à zéro quand on installe la machine', () => {
+  it('apparaît une fois la machine installée', () => {
     const S = fresh(1)
-    S.step = 9
+    expect(avail(S, 'head')).toBe(false)
     S.cr = CFG.rec
     buy(S, 'rec')
-    expect(loopProgress(S)).toBe(0)
     expect(avail(S, 'head')).toBe(true)
-    expect(avail(fresh(1), 'head')).toBe(false)
   })
 })
 
@@ -454,12 +427,12 @@ describe('Puissance', () => {
     return { S, out: fires(step(S))[0]!.out }
   }
 
-  it('fait compter chaque action de la machine deux, trois puis quatre fois', () => {
+  it('multiplie ce que rapporte chaque action de la machine, sans vendre plus de pièces', () => {
     const base = sale(0, 'machine')
     for (const level of [1, 2, 3]) {
       const boosted = sale(level, 'machine')
       expect(boosted.out).toBeCloseTo(base.out * (level + 1))
-      expect(1000 - boosted.S.pieces).toBeCloseTo((1000 - base.S.pieces) * (level + 1))
+      expect(boosted.S.pieces).toBeCloseTo(base.S.pieces)
       expect(boosted.S.dem).toBeCloseTo(base.S.dem)
     }
     const S = fresh(1)
@@ -486,7 +459,6 @@ describe('Puissance', () => {
     const delegate = (power: number) => {
       const S = fresh(1)
       S.ups.power = power
-      S.ups.head = 1
       S.tracks = [track({ 1: 'sell' }), track({ 5: 'sell' }), track({ 9: 'sell' })]
       S.pieces = 1e4
       for (let i = 0; i < CFG.steps * 4; i++) tick(S, stepDur(S))

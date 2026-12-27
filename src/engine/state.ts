@@ -63,9 +63,6 @@ export const cost = (S: GameState, k: BuyKey): number =>
 /** Actions maximum par piste. */
 export const cap = (S: GameState): number => CFG.baseCap + lv(S, 'cell')
 
-/** Avancement de la boucle en cours, de 0 à 1. */
-export const loopProgress = (S: GameState): number => ((S.step + S.acc / stepDur(S)) % CFG.steps) / CFG.steps
-
 /** Rendement à chaud : ×1 à froid, près de ×2 à la limite, le tout relevé par l'Isolation. */
 export const hotYield = (S: GameState): number =>
   1 + CFG.coolYield * lv(S, 'cool') + Math.min(S.heat, CFG.heatMax) / CFG.heatMax
