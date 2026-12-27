@@ -37,7 +37,7 @@ const goal = computed(() => {
     <div class="vault">
       <span class="big credits">
         <template v-if="hidden">…</template>
-        <template v-else><template v-if="approximate">≈ </template><Amount :value="credits" /></template>
+        <template v-else><template v-if="approximate">≈ </template><Amount :value="credits" zero /></template>
       </span>
       <span v-if="!hidden" class="rate"><Amount :value="rate" /> {{ t.credits.perSecond }}</span>
     </div>

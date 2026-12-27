@@ -13,6 +13,11 @@ describe('split', () => {
     expect(split(1234).decimal).toBe('')
   })
 
+  it('n’en met plus quand l’arrondi atteint la limite', () => {
+    expect(split(99.96e6)).toMatchObject({ whole: '100', decimal: '' })
+    expect(split(9.96)).toMatchObject({ whole: '10', decimal: '' })
+  })
+
   it('donne le même texte qu’avant', () => {
     expect([0, 9.96, 12, 99.96e6].map(fmt)).toEqual(['0', '10', '12', '100 M'])
   })

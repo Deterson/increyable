@@ -18,7 +18,8 @@ export function split(x: number): { whole: string; decimal: string; hidden: bool
   const scale = SCALES.find(([from]) => x >= from)
   const v = scale ? x / scale[1] : x
   const unit = scale?.[2] ?? ''
-  if (v >= (scale ? 100 : 10)) return { whole: num(v, { maximumFractionDigits: 0 }), decimal: '', hidden: false, unit }
+  // L’arrondi peut faire passer la limite : 99,96 M s’écrit « 100 M », sans décimale.
+  if (Math.round(v * 10) / 10 >= (scale ? 100 : 10)) return { whole: num(v, { maximumFractionDigits: 0 }), decimal: '', hidden: false, unit }
   const s = num(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   return { whole: s.slice(0, -2), decimal: s.slice(-2), hidden: s.endsWith('0'), unit }
 }
