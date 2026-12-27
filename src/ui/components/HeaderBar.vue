@@ -3,13 +3,14 @@ import { useGame } from '../game.ts'
 import { t } from '../i18n/index.ts'
 
 const game = useGame()
+import { VERSION } from '../version.ts'
 </script>
 
 <template>
   <header class="top">
     <div class="w">
       <h1>
-        <span>{{ t.title }}</span>
+        <span>{{ t.title }} <small class="version">{{ VERSION }}</small></span>
         <button
           class="ghost icon"
           :aria-pressed="game.sound.enabled.value"

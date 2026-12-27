@@ -33,6 +33,8 @@ Usage du moteur : `fresh(graine)` crée la partie, `nextGame(S)` la suivante ave
 - Jouable au clavier, à la souris et au doigt, dès 360 px de large, en thème clair et sombre.
 - Pas de nouvelle dépendance sans la justifier.
 
+La version du jeu (affichée à côté du nom) est le champ `version` de `package.json`, repris par `src/ui/version.ts`.
+
 ## Commandes
 
 ```
