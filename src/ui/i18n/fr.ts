@@ -9,7 +9,7 @@ export const fr = {
   units: { thousand: ' k', million: ' M', billion: ' Md', trillion: ' B', hour: 'h', minute: 'min', second: 's' },
   percent: (n: string) => `${n} %`,
 
-  title: 'Boucles',
+  title: 'Increyable',
   sound: { on: 'Son actif', off: 'Son coupé' },
   settings: { title: 'Paramètres', restart: 'Recommencer', confirmRestart: 'Confirmer' },
 

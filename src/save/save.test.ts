@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CFG, jumpTo, tick } from '../engine/index.ts'
-import { SAVE_KEY, SAVE_VERSION, decode, encode, loadGame, saveGame } from './index.ts'
+import { OLD_SAVE_KEY, SAVE_KEY, SAVE_VERSION, decode, encode, loadGame, saveGame } from './index.ts'
 
 describe('sauvegarde', () => {
   it('relit exactement ce qu’elle a écrit', () => {
@@ -75,6 +75,14 @@ describe('sauvegarde', () => {
   it('ne sait rien de la dérive des agents d’une sauvegarde plus ancienne', () => {
     const S = decode(JSON.stringify({ version: 4, state: { cr: 5, tracks: [], agents: [{ e: 0.8, sp: 1, lie: 0, kn: 0 }] } }))!
     expect(S.agents[0]!.low).toBe(CFG.effFloor)
+  })
+
+  it('reprend une partie enregistrée sous l’ancien nom, sauf si une plus récente existe', () => {
+    const old = encode(Object.assign(jumpTo(2, 1), { cr: 1 }))
+    const recent = encode(Object.assign(jumpTo(2, 1), { cr: 2 }))
+    const storage = (items: Record<string, string>) => ({ getItem: (k: string) => items[k] ?? null })
+    expect(loadGame(storage({ [OLD_SAVE_KEY]: old }))!.cr).toBe(1)
+    expect(loadGame(storage({ [OLD_SAVE_KEY]: old, [SAVE_KEY]: recent }))!.cr).toBe(2)
   })
 
   it('renomme les actions d’une sauvegarde de version 1', () => {

@@ -1,4 +1,4 @@
-# Boucles
+# Increyable
 
 Jeu incrémental en français, jouable dans le navigateur. On pose des actions sur des pistes qui se répètent, puis on délègue, puis on renonce à l'interface.
 
@@ -52,4 +52,4 @@ Playwright n'est pas encore installé : à ajouter avec les premiers parcours.
 - `src/ui/components/` : un composant par zone (en-tête, machine, pistes, pads, agents, renoncements, améliorations, paramètres, fin). `LabTools.vue` (vitesse, saut à un acte, effacement) n'existe qu'en développement.
 - `src/ui/i18n/fr.ts` : tous les textes du jeu, repris du prototype (messages de découverte, descriptions des améliorations et des renoncements, règles sous les pistes). Aucun texte visible ailleurs. `src/ui/text.ts` les compose avec l’état et `balance.ts`, d’où viennent les nombres cités. Le contrôleur transforme les événements du moteur en messages (`announce` dans `game.ts`). Le jeu assume ces textes d'aide, malgré la règle générale « pas de texte explicatif ».
 - `src/ui/style.css` : thème clair et sombre, couleurs qui se désaturent avec les renoncements (`--f`).
-- `src/save/` : sauvegarde versionnée dans `localStorage` (`boucles-save`). Un changement du format de `GameState` demande une entrée dans `MIGRATIONS` et un test.
+- `src/save/` : sauvegarde versionnée dans `localStorage` (`increyable-save`). Un changement du format de `GameState` demande une entrée dans `MIGRATIONS` et un test.

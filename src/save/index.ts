@@ -1,7 +1,9 @@
 import { CFG, fresh } from '../engine/index.ts'
 import type { GameState } from '../engine/index.ts'
 
-export const SAVE_KEY = 'boucles-save'
+export const SAVE_KEY = 'increyable-save'
+/** Nom de la clé quand le jeu s'appelait autrement : lue tant que la nouvelle est absente. */
+export const OLD_SAVE_KEY = 'boucles-save'
 export const SAVE_VERSION = 5
 
 /** Une migration par changement de format : elle fait passer de la version n à n + 1. */
@@ -71,7 +73,7 @@ export function decode(
 
 export const loadGame = (storage: Pick<Storage, 'getItem'>): GameState | null => {
   try {
-    return decode(storage.getItem(SAVE_KEY))
+    return decode(storage.getItem(SAVE_KEY) ?? storage.getItem(OLD_SAVE_KEY))
   } catch {
     return null
   }

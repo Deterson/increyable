@@ -190,11 +190,12 @@ export function envelope(tone: Tone, mult: number, beat: number): { fall: number
 /** À l'acte 1, toutes les pistes sonnent comme la première. */
 export const toneOf = (act: 1 | 2 | 3, track?: number): Tone => TRACK_TONES[act > 1 ? (track ?? 0) : 0] ?? TRACK_TONES[0]!
 
-const PREF_KEY = 'boucles-son'
+const PREF_KEY = 'increyable-son'
+const OLD_PREF_KEY = 'boucles-son'
 
 export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
   // Actif, sauf si le joueur l'a coupé.
-  const enabled = ref(storage?.getItem(PREF_KEY) !== 'off')
+  const enabled = ref((storage?.getItem(PREF_KEY) ?? storage?.getItem(OLD_PREF_KEY)) !== 'off')
   let ac: AudioContext | null = null
 
   /** Le navigateur n'autorise le son qu'après un geste du joueur : à appeler pendant ce geste. */
