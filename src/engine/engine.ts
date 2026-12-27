@@ -53,7 +53,7 @@ function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: nu
   if (k === 'sell') {
     const n = Math.min(S.pieces, CFG.ven * Math.pow(y, lv(S, 'ven')))
     const q = CFG.sens / Math.pow(y, lv(S, 'ven'))
-    const g = (price(S) * mult * S.dem * (1 - Math.exp(-q * n))) / q
+    const g = (price(S) * mult * hm * S.dem * (1 - Math.exp(-q * n))) / q
     S.pieces -= n
     S.dem *= Math.exp(-q * n)
     if (src === 'track') S.own += g

@@ -240,6 +240,16 @@ describe('résolution d’un temps', () => {
     expect(d.mult).toBeCloseTo(CFG.accord[2]! * CFG.mono)
   })
 
+  it('le rendement à chaud multiplie les crédits d’une vente', () => {
+    const sale = (heat: number): number => {
+      const S = fresh(1)
+      S.pieces = 100
+      S.heat = heat
+      return fires(press(S, 'sell').events)[0]!.out
+    }
+    expect(sale(CFG.heatMax / 2)).toBeCloseTo(sale(0) * 1.5)
+  })
+
   it('Façonner ne dépasse pas le brut disponible', () => {
     const S = fresh(1)
     S.tracks = [track({ 1: 'shape' })]
@@ -884,8 +894,8 @@ describe('moteur', () => {
 
   it('l’acte 2 de départ a le gain attendu d’un canon à quatre pistes', () => {
     const S = jumpTo(2, 1)
-    // Le prototype mesurait 114,6 avec un accord à ×3 ; il vaut ×4 aujourd’hui.
-    expect(Math.abs(bpNow(S) - 114.6 * (CFG.accord[4]! / 3))).toBeLessThan(0.1)
+    // Accord à ×4, et la chaleur compte aussi à la vente.
+    expect(bpNow(S)).toBeCloseTo(162.1, 0)
     expect(S.heat).toBeLessThan(5)
     expect(S.jams).toBe(0)
   })

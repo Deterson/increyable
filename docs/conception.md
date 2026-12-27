@@ -21,7 +21,7 @@ Chaque mécanique naît du problème créé par la précédente, et les ressourc
 
 Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY), R pour enregistrer. Sur téléphone, aucune touche n’est mentionnée.
 
-**Chaleur.** Extraire, Façonner et Vendre chauffent. La chaleur redescend seule, proportionnellement à son niveau. Elle multiplie le rendement d'Extraire et de Façonner, de ×1 à 0 jusqu'à presque ×2 à l'approche de 100. À 100, tout s'arrête cinq secondes. Le joueur veut donc rester chaud sans toucher la limite.
+**Chaleur.** Extraire, Façonner et Vendre chauffent. La chaleur redescend seule, proportionnellement à son niveau. Elle multiplie le rendement d'Extraire et de Façonner, et les crédits d'une Vente, de ×1 à 0 jusqu'à presque ×2 à l'approche de 100. À 100, tout s'arrête cinq secondes. Le joueur veut donc rester chaud sans toucher la limite.
 
 ## Les pistes
 
@@ -57,4 +57,4 @@ Des actions identiques sur le même temps comptent et chauffent toutes, sans acc
 
 ## Rythme mesuré
 
-Par les robots de `sim/`, pas par des joueurs : environ 23 minutes avec des pistes en canon, 40 avec des pistes au hasard. Cet écart est voulu : bien composer doit payer.
+Par les robots de `sim/`, pas par des joueurs : environ 21 minutes avec des pistes en canon, 30 avec des pistes au hasard. Cet écart est voulu : bien composer doit payer.
