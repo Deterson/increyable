@@ -11,7 +11,7 @@ export type UpgradeKey =
   | 'qual'
   | 'cool'
   | 'tempo'
-  | 'edit'
+  | 'erase'
   | 'fordism'
   | 'deleg'
   | 'agent'
@@ -22,7 +22,7 @@ export type UpgradeKey =
 
 export type GiveKey = 'col' | 'heat' | 'pads' | 'rec' | 'num' | 'shop' | 'rep'
 
-/** Clé achetable : une amélioration, ou l'enregistreur. */
+/** Clé achetable : une amélioration, ou la machine (`rec`, d'après son ancien nom). */
 export type BuyKey = UpgradeKey | 'rec'
 
 export interface Agent {
@@ -36,19 +36,9 @@ export interface Agent {
   kn: number
 }
 
-export interface Recording {
-  /** Index de la piste enregistrée. */
-  i: number
-  /** Temps restants avant la fin ; null tant que le joueur n'a rien joué. */
-  left: number | null
-  c: Track
-}
-
 export interface Flags {
   /** Refroidir est débloquée. */
   cool: boolean
-  /** Une piste a déjà été enregistrée. */
-  looped: boolean
 }
 
 export interface GameState {
@@ -94,7 +84,6 @@ export interface GameState {
   hist: number[]
   rate: number
   flags: Flags
-  rec: Recording | null
   /** Secondes pendant lesquelles les achats sont bloqués. */
   lock: number
   over: boolean
@@ -112,9 +101,6 @@ export type GameEvent =
   | { type: 'jam' }
   | { type: 'unjam' }
   | { type: 'unlock'; action: Action }
-  | { type: 'arm'; track: number }
-  | { type: 'cancel' }
-  | { type: 'recorded'; track: number }
   | { type: 'edit' }
   | { type: 'full' }
   | { type: 'noBase' }

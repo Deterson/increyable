@@ -24,7 +24,7 @@ export const fr = {
   },
 
   goals: {
-    recorder: 'Prochaine étape : l’enregistreur',
+    machine: 'Prochaine étape : la machine',
     delegate: (cost: string, tracks: number | null) =>
       `Objectif : déléguer, ${cost} crédits` + (tracks ? ` et ${tracks} pistes` : ''),
     renounce: (cost: string, agents: number | null) =>
@@ -40,14 +40,12 @@ export const fr = {
     overheat: 'Surchauffe',
   },
 
-  recorder: {
-    price: (cost: number) => `Enregistreur, ${cost} crédits`,
-    install: (cost: number) => `Installer l’enregistreur, ${cost} crédits`,
+  machine: {
+    price: (cost: number) => `Machine, ${cost} crédits`,
+    install: (cost: number) => `Installer la machine, ${cost} crédits`,
   },
 
   tracks: {
-    record: (track: number) => `Enregistrer la piste ${track}`,
-    cancel: (track: number) => `Annuler la piste ${track}`,
     cell: (track: number, beat: number, content: string) => `Piste ${track}, temps ${beat} : ${content}`,
     hiddenAction: 'action',
     empty: 'vide',
@@ -67,7 +65,7 @@ export const fr = {
       qual: 'Qualité',
       cool: 'Isolation',
       tempo: 'Tempo',
-      edit: 'Retouche',
+      erase: 'Suppression de case',
       fordism: 'Fordisme',
       deleg: 'Déléguer',
       agent: 'Agent',
@@ -85,7 +83,7 @@ export const fr = {
       qual: (bonus: string) => `Prix de base +${bonus}.`,
       cool: (less: string) => `Chaque action chauffe ${less} de moins.`,
       tempo: (faster: string) => `Les boucles tournent ${faster} plus vite.`,
-      edit: 'Touche une case pour la changer sans réenregistrer.',
+      erase: 'Permet de supprimer des actions avec un clic droit.',
       fordism: 'Répéter la même action sur une piste ne coûte plus rien.',
       deleg: 'Des agents copient ta machine. Tu ne verras plus les vrais chiffres.',
       agent: 'Reproduit ta machine ailleurs, tant qu’il reste appliqué.',
@@ -104,16 +102,16 @@ export const fr = {
       col: 'Les couleurs',
       heat: 'La jauge de chaleur',
       pads: 'Tes mains',
-      rec: 'L’enregistreur',
+      rec: 'La machine',
       num: 'Les chiffres',
       shop: 'Les améliorations',
       rep: 'Les agents',
     },
     descriptions: {
-      col: 'Les cases enregistrées deviennent toutes pareilles.',
+      col: 'Les actions deviennent toutes pareilles.',
       heat: 'La surchauffe existe toujours. Tu ne la vois plus venir.',
       pads: 'Plus aucune action manuelle.',
-      rec: 'Les pistes restent telles quelles, pour toujours.',
+      rec: 'Les actions restent où elles sont, pour toujours.',
       num: 'Le coffre n’affiche plus rien.',
       shop: 'La liste disparaît.',
       rep: 'Ils continuent sans toi, et dérivent sans toi.',
@@ -169,25 +167,18 @@ export const fr = {
       (keys
         ? `Clique sur les touches ci-dessous ou utilise ${keys[0]}, ${keys[1]} et ${keys[2]}.`
         : 'Touche les boutons ci-dessous.'),
-    record: (key: string | null, beats: number) =>
-      `Appuie sur le bouton ● de la piste${key ? ` (ou ${key})` : ''}, puis joue. Tes ${beats} prochains temps se répéteront tout seuls.`,
+    place: (keyboard: boolean) => `${keyboard ? 'Clique sur' : 'Touche'} une case pour y placer une action.`,
     resumed: 'Partie reprise.',
-    canAffordRecorder: 'Tu as de quoi installer l’enregistreur.',
+    canAffordMachine: 'Tu as de quoi installer la machine.',
     jam: 'Surchauffe : tout s’arrête cinq secondes. La chaleur augmente le rendement, mais il ne faut pas toucher 100.',
     coolUnlocked: (key: string | null) =>
-      `Nouvelle action : Refroidir${key ? ` (${key})` : ''}. Elle fait baisser la chaleur, et elle s’enregistre comme les autres.`,
-    armed: (track: number, max: number) =>
-      `Piste ${track} prête. L’enregistrement part à ta première action. Maximum : ${max} actions.`,
-    cancelled: 'Enregistrement annulé, la piste n’a pas changé.',
-    recorded: (track: number) =>
-      `Piste ${track} enregistrée. Elle tourne sans toi. Tu peux toujours jouer par-dessus, ou la refaire.`,
-    trackFull: (max: number) => `Cette piste est pleine (${max} actions). Vide une case ou achète « Case de plus ».`,
+      `Nouvelle action : Refroidir${key ? ` (${key})` : ''}. Elle fait baisser la chaleur, et elle se place comme les autres.`,
+    trackFull: (max: number) => `Cette piste est pleine (${max} actions). Achète « Case de plus ».`,
     noBase: 'Les agents copient ta machine, et elle ne gagne rien pour l’instant. Laisse tourner une boucle qui vend.',
     refused: 'Paiement refusé : il y avait moins que ce que tu croyais. La caisse ferme quelques secondes.',
     checked: (agent: string, efficiency: string) => `${agent} tourne en réalité à ${efficiency}.`,
     spread: 'Tous les agents copient maintenant ta machine actuelle.',
     trackAdded: (track: number) => `Piste ${track} ajoutée.`,
-    edit: 'Touche une case d’une piste pour faire défiler les actions.',
     delegated:
       'Tu délègues. À partir d’ici, le coffre est une estimation et les agents racontent ce qu’ils veulent. Engage le premier.',
     renouncing:

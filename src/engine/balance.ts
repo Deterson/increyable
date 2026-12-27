@@ -27,7 +27,7 @@ export const CFG = {
   sens: 0.04,
   /** Constante de temps de remontée de la demande, en secondes. */
   demandTau: 9,
-  /** Coût de l'enregistreur. */
+  /** Coût de la machine. */
   rec: 10,
   /** Actions par piste au départ. */
   baseCap: 4,
@@ -100,7 +100,7 @@ export const UPGRADES: Record<UpgradeKey, UpgradeDef> = {
   qual: { base: 50, growth: 2.5, max: 30 },
   cool: { base: 60, growth: 2.3, max: 8 },
   tempo: { base: 200, growth: 3, max: 6 },
-  edit: { base: 250, growth: 1, max: 1 },
+  erase: { base: 250, growth: 1, max: 1 },
   fordism: { base: 500, growth: 1, max: 1 },
   deleg: { base: CFG.delegCost, growth: 1, max: 1, pivot: true },
   agent: { base: 3000, growth: 2.2, max: 8, act: 2 },
@@ -128,7 +128,7 @@ export const JUMP = {
   /** Secondes simulées pour mesurer le gain de la machine. */
   settle: 60,
   act2: {
-    ups: { piste: 3, cell: 4, ext: 6, fac: 6, ven: 6, qual: 4, cool: 3, tempo: 2, edit: 1, deleg: 1 } as Partial<Record<UpgradeKey, number>>,
+    ups: { piste: 3, cell: 4, ext: 6, fac: 6, ven: 6, qual: 4, cool: 3, tempo: 2, erase: 1, deleg: 1 } as Partial<Record<UpgradeKey, number>>,
     cr: 6000,
     total: 20000,
     tracks: 4,

@@ -7,7 +7,7 @@ Points repérés sur le prototype. Aucun n'est tranché.
 1. **Vérifier ne sert presque à rien.** Recadrer révèle aussi la vraie efficacité et corrige l'agent, pour un point de plus. Piste proposée : Recadrer ne révèle plus rien, et recadrer un agent qui allait bien le fait dériver plus vite.
 2. **Des renoncements trop faciles.** Perdre les couleurs ou ses mains ne coûte presque rien à ce stade. Les sept devraient faire hésiter.
 3. **La chaleur s'efface.** Avec des pistes en canon où Refroidir revient aussi souvent que les autres, elle reste près de 0 et la tension disparaît. À vérifier avec de vrais joueurs : retirer des Refroidir devrait être récompensé.
-4. **Réenregistrer en vaut-il la peine ?** Question centrale de l'acte 1. Si les joueurs laissent tourner leur première piste, c'est là qu'il faut travailler d'abord.
+4. ~~Réenregistrer en vaut-il la peine ?~~ Tranché : l’enregistrement est retiré, on pose les actions case par case.
 
 ## Clarté
 

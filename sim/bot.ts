@@ -70,7 +70,6 @@ export function playGame(layout: Layout, seed: number): Report {
             }
             return t
           })
-    S.flags.looped = true
   }
 
   while (S.t < LIMIT && S.gave.length < GIVE_KEYS.length) {
@@ -80,7 +79,7 @@ export function playGame(layout: Layout, seed: number): Report {
     if (!gone(S, 'pads') && S.act === 1 && S.tracks.length < 2 && n % 10 === 0 && S.heat < 75) {
       press(S, S.pieces >= 4 ? 'sell' : S.brut >= 2 ? 'shape' : 'extract')
     }
-    // Il réenregistre ses pistes toutes les 25 secondes tant qu'elles ne sont pas pleines.
+    // Il repose ses actions toutes les 25 secondes tant que les pistes ne sont pas pleines.
     if (
       S.tracks.length &&
       S.tracks.some((t) => !t.some(Boolean) || t.filter(Boolean).length < cap(S)) &&

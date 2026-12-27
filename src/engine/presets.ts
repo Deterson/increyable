@@ -27,7 +27,7 @@ export function jumpTo(act: 2 | 3, seed: number): GameState {
   const S = fresh(seed)
   const a2 = JUMP.act2
   Object.assign(S.ups, a2.ups)
-  S.flags = { cool: true, looped: true }
+  S.flags = { cool: true }
   S.tracks = canon(a2.tracks, a2.actionsPerTrack)
   S.act = 2
   S.cr = a2.cr

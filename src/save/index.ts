@@ -24,11 +24,13 @@ export const MIGRATIONS: Record<number, Migration> = {
   },
   // v2 n'avait pas de graine : l'état du générateur en tient lieu.
   2: (s) => ({ ...s, seed: typeof s.rng === 'number' ? s.rng : 0, replay: 0 }),
-  // v4 : l'amélioration Accord n'existe plus.
+  // v4 : ni Accord ni enregistrement ; « Retouche » devient « Suppression de case ».
   3: (s) => {
-    const { accord: _ups, ...ups } = (s.ups ?? {}) as Record<string, unknown>
-    const { accord: _seen, ...seen } = (s.seen ?? {}) as Record<string, unknown>
-    return { ...s, ups, seen }
+    const { accord: _ups, edit, ...ups } = (s.ups ?? {}) as Record<string, unknown>
+    const { accord: _seen, edit: _edit, ...seen } = (s.seen ?? {}) as Record<string, unknown>
+    const flags = s.flags as { cool?: boolean } | undefined
+    const { rec: _rec, ...state } = s
+    return { ...state, ups: edit ? { ...ups, erase: edit } : ups, seen, flags: { cool: !!flags?.cool } }
   },
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { analyse, gone, lv, waived } from '../../engine/index.ts'
+import { analyse, gone, waived } from '../../engine/index.ts'
 import type { Cell } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { rulesText } from '../text.ts'
@@ -10,20 +10,16 @@ import ActionGlyph from './ActionGlyph.vue'
 const game = useGame()
 const S = game.state
 
-const editable = computed(() => lv(S.value, 'edit') > 0 && !gone(S.value, 'rec'))
+const editable = computed(() => !gone(S.value, 'rec'))
 const colorless = computed(() => gone(S.value, 'col'))
 
 const rows = computed(() => {
   const s = S.value
   const A = analyse(s.tracks, waived(s))
-  return s.tracks.map((t, i) => {
-    const rec = !!s.rec && s.rec.i === i
-    const cells = (rec ? s.rec!.c : t).map((k, at) => {
-      const info = rec ? null : A.cells[i]![at]!
-      return { k, at, mono: !!info?.mono }
-    })
-    return { i, rec, cells }
-  })
+  return s.tracks.map((t, i) => ({
+    i,
+    cells: t.map((k, at) => ({ k, at, mono: !!A.cells[i]![at]?.mono })),
+  }))
 })
 
 const rules = computed(() => rulesText(S.value))
@@ -37,15 +33,6 @@ function label(track: number, at: number, k: Cell): string {
 <template>
   <div>
     <div v-for="r in rows" :key="r.i" class="row" :class="{ mute: colorless }">
-      <button
-        class="recbtn"
-        :class="{ arm: r.rec }"
-        :style="gone(S, 'rec') ? { visibility: 'hidden' } : undefined"
-        :aria-label="(r.rec ? t.tracks.cancel : t.tracks.record)(r.i + 1)"
-        @click="game.arm(r.i)"
-      >
-        {{ r.i + 1 }}
-      </button>
       <div class="cells">
         <button
           v-for="c in r.cells"

@@ -34,8 +34,7 @@ export function fresh(seed: number, replay = 0): GameState {
     own: 0,
     hist: [],
     rate: 0,
-    flags: { cool: false, looped: false },
-    rec: null,
+    flags: { cool: false },
     lock: 0,
     over: false,
     jams: 0,
@@ -123,7 +122,3 @@ export const drift = (S: GameState): number => {
 
 /** Gain par seconde d'un agent à pleine efficacité. */
 export const agentBase = (S: GameState): number => S.bp * (1 + S.auto / 100) * boost(S)
-
-/** Temps le plus proche de l'instant courant. */
-export const nearestStep = (S: GameState): number =>
-  Math.round(S.step + S.acc / stepDur(S)) % CFG.steps

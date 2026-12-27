@@ -5,7 +5,6 @@ import {
   GIVE_KEYS,
   JUMP,
   analyse,
-  arm,
   avail,
   canAfford,
   nextGoal,
@@ -327,107 +326,46 @@ describe('vente', () => {
   })
 })
 
-describe('enregistrement', () => {
-  const withRecorder = () => {
+describe('actions sur les cases', () => {
+  const machine = () => {
     const S = fresh(1)
-    S.cr = CFG.rec
-    expect(buy(S, 'rec').ok).toBe(true)
+    S.tracks = [emptyTrack()]
     return S
   }
 
-  it('enregistre à partir du premier geste et s’arrête après 16 temps', () => {
-    const S = withRecorder()
-    expect(arm(S, 0).ok).toBe(true)
-    press(S, 'extract')
-    expect(S.rec!.left).toBe(CFG.steps)
-    const ev = steps(S, CFG.steps)
-    expect(ev.some((e) => e.type === 'recorded')).toBe(true)
-    expect(S.rec).toBeNull()
-    expect(S.tracks[0]![0]).toBe('extract')
-    expect(S.flags.looped).toBe(true)
-  })
-
-  it('s’arrête dès que la piste est pleine', () => {
-    const S = withRecorder()
-    arm(S, 0)
-    const ev: GameEvent[] = []
-    for (let i = 0; i < cap(S); i++) {
-      ev.push(...press(S, 'extract').events)
-      step(S)
+  it('dès le début, on pose une action et on la change, sans pouvoir la retirer', () => {
+    const S = machine()
+    const seen = []
+    for (let i = 0; i < 4; i++) {
+      expect(cycle(S, 0, 0).ok).toBe(true)
+      seen.push(S.tracks[0]![0])
     }
-    expect(ev.some((e) => e.type === 'recorded')).toBe(true)
-    expect(S.tracks[0]!.filter(Boolean)).toHaveLength(cap(S))
-  })
-
-  it('annuler garde l’ancienne piste', () => {
-    const S = withRecorder()
-    S.tracks[0] = track({ 3: 'shape' })
-    arm(S, 0)
-    press(S, 'extract')
-    const r = arm(S, 0)
-    expect(r.events).toEqual([{ type: 'cancel' }])
-    expect(S.rec).toBeNull()
-    expect(S.tracks[0]).toEqual(track({ 3: 'shape' }))
-  })
-
-  it('l’ancienne piste se tait pendant qu’on la refait', () => {
-    const S = withRecorder()
-    S.tracks[0] = track({ 1: 'extract' })
-    arm(S, 0)
-    expect(fires(step(S))).toHaveLength(0)
-  })
-
-  it('un enregistrement vide ne remplace rien', () => {
-    const S = withRecorder()
-    S.tracks[0] = track({ 3: 'shape' })
-    arm(S, 0)
-    S.rec!.left = 1
-    step(S)
-    expect(S.tracks[0]).toEqual(track({ 3: 'shape' }))
-  })
-
-  it('arme une piste qui existe, pas une autre', () => {
-    const S = withRecorder()
-    expect(arm(S, 5).ok).toBe(false)
-  })
-})
-
-describe('Retouche', () => {
-  it('demande l’amélioration, puis fait défiler les actions', () => {
-    const S = fresh(1)
-    S.tracks = [emptyTrack()]
-    expect(cycle(S, 0, 0).ok).toBe(false)
-    S.ups.edit = 1
+    expect(seen).toEqual(['extract', 'shape', 'sell', 'extract'])
+    S.flags.cool = true
+    S.tracks[0]![0] = 'sell'
     cycle(S, 0, 0)
-    expect(S.tracks[0]![0]).toBe('extract')
-    cycle(S, 0, 0)
-    cycle(S, 0, 0)
-    expect(S.tracks[0]![0]).toBe('sell')
+    expect(S.tracks[0]![0]).toBe('cool')
+    expect(clear(S, 0, 0).ok).toBe(false)
+  })
+
+  it('la Suppression de case permet de vider, au clic droit comme en faisant défiler', () => {
+    const S = machine()
+    S.ups.erase = 1
+    S.tracks[0]![0] = 'sell'
     cycle(S, 0, 0)
     expect(S.tracks[0]![0]).toBeNull()
-    S.flags.cool = true
-    for (let i = 0; i < 4; i++) cycle(S, 0, 0)
-    expect(S.tracks[0]![0]).toBe('cool')
-  })
-
-  it('vide une case d’un coup, avec l’amélioration seulement', () => {
-    const S = fresh(1)
-    S.tracks = [track({ 0: 'sell' })]
-    expect(clear(S, 0, 0).ok).toBe(false)
-    S.ups.edit = 1
+    S.tracks[0]![0] = 'shape'
     expect(clear(S, 0, 0).events).toEqual([{ type: 'edit' }])
     expect(S.tracks[0]![0]).toBeNull()
     expect(clear(S, 0, 0).ok).toBe(false)
   })
 
   it('refuse d’ajouter une action sur une piste pleine', () => {
-    const S = fresh(1)
-    S.ups.edit = 1
-    S.tracks = [track({ 0: 'extract', 1: 'extract', 2: 'extract', 3: 'extract' })]
+    const S = machine()
+    for (let s = 0; s < CFG.baseCap; s++) cycle(S, 0, s)
     const r = cycle(S, 0, 8)
     expect(r.ok).toBe(false)
     expect(r.events).toEqual([{ type: 'full' }])
-    expect(S.tracks[0]![8]).toBeNull()
   })
 })
 
@@ -729,16 +667,14 @@ describe('acte 3 : les renoncements', () => {
     expect(press(S, 'extract').ok).toBe(false)
   })
 
-  it('renoncer à l’enregistreur annule l’enregistrement en cours et le verrouille', () => {
+  it('renoncer à la machine fige les actions', () => {
     const S = act3()
+    S.ups.erase = 1
+    S.tracks[0]![0] = 'sell'
     S.cr = 1e12
-    arm(S, 0)
-    expect(S.rec).not.toBeNull()
     giveUp(S, 'rec')
-    expect(S.rec).toBeNull()
-    expect(arm(S, 0).ok).toBe(false)
-    S.ups.edit = 1
     expect(cycle(S, 0, 0).ok).toBe(false)
+    expect(clear(S, 0, 0).ok).toBe(false)
   })
 
   it('les gains croissent aussi tout seuls, plus vite à chaque renoncement', () => {

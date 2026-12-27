@@ -19,7 +19,7 @@ const jam = computed(() => S.value.jam > 0 && !gone(S.value, 'heat'))
     <div class="w">
       <MetricsBar v-if="!finale" />
       <button v-if="!S.tracks.length" class="buyrec" :class="{ ok: S.cr >= CFG.rec }" @click="game.buy('rec')">
-        {{ (S.cr >= CFG.rec ? t.recorder.install : t.recorder.price)(CFG.rec) }}
+        {{ (S.cr >= CFG.rec ? t.machine.install : t.machine.price)(CFG.rec) }}
       </button>
       <TrackGrid />
       <ActionPads v-if="!gone(S, 'pads')" />

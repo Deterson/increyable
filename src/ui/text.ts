@@ -9,7 +9,7 @@ export function goalText(S: GameState): string {
   const c = fmt(g.cost)
   switch (g.kind) {
     case 'rec':
-      return t.goals.recorder
+      return t.goals.machine
     case 'deleg':
       return t.goals.delegate(c, S.tracks.length < CFG.delegTracks ? CFG.delegTracks : null)
     case 'renon':

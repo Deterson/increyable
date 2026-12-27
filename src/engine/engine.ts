@@ -11,7 +11,6 @@ import {
   giveCost,
   gone,
   lv,
-  nearestStep,
   price,
   shown,
   stepDur,
@@ -73,15 +72,6 @@ function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: nu
   ev.push({ type: 'fire', action: k, out, mult, src, track })
 }
 
-function endRec(S: GameState, ev: GameEvent[]): void {
-  const R = S.rec
-  S.rec = null
-  if (!R || !R.c.some(Boolean)) return
-  S.tracks[R.i] = R.c
-  S.flags.looped = true
-  ev.push({ type: 'recorded', track: R.i })
-}
-
 function doStep(S: GameState, ev: GameEvent[]): void {
   S.step = (S.step + 1) % CFG.steps
   if (S.step === 0 && S.tracks.length) {
@@ -90,16 +80,10 @@ function doStep(S: GameState, ev: GameEvent[]): void {
     if (S.hist.length > CFG.histLen) S.hist.shift()
     S.own = 0
   }
-  if (S.rec && S.rec.left !== null) {
-    S.rec.left--
-    if (S.rec.left <= 0) endRec(S, ev)
-  }
   if (!S.jam) {
-    // La piste en cours d'enregistrement se tait pendant qu'on la refait.
-    const tr = S.tracks.map((t, i) => (S.rec && S.rec.i === i ? emptyTrack() : t))
-    const A = analyse(tr, waived(S))
+    const A = analyse(S.tracks, waived(S))
     const todo: [Action, CellInfo, number][] = []
-    tr.forEach((t, i) => {
+    S.tracks.forEach((t, i) => {
       const k = t[S.step]
       if (k) todo.push([k, A.cells[i]![S.step]!, i])
     })
@@ -169,53 +153,31 @@ export function tick(S: GameState, dt: number): GameEvent[] {
   return ev
 }
 
-/** Geste du joueur. Il s'enregistre si une piste est armée. */
+/** Geste du joueur. */
 export function press(S: GameState, k: Action): Result {
   if (S.jam || S.over || gone(S, 'pads') || (k === 'cool' && !S.flags.cool)) return NO
   const ev: GameEvent[] = []
-  const q = nearestStep(S)
   S.hands++
-  const R = S.rec
-  if (R) {
-    if (R.left === null) R.left = CFG.steps
-    if (!R.c[q]) {
-      R.c[q] = k
-      if (R.c.filter(Boolean).length >= cap(S)) endRec(S, ev)
-    }
-  }
   fire(S, k, 1, ev)
   return done(ev)
 }
 
-/** Arme l'enregistrement d'une piste, ou l'annule si elle l'était déjà. */
-export function arm(S: GameState, i: number): Result {
-  if (gone(S, 'rec') || !S.tracks[i]) return NO
-  const ev: GameEvent[] = []
-  if (S.rec) {
-    const same = S.rec.i === i
-    S.rec = null
-    if (same) return done([{ type: 'cancel' }])
-  }
-  S.rec = { i, left: null, c: emptyTrack() }
-  ev.push({ type: 'arm', track: i })
-  return done(ev)
-}
-
-/** Retouche : fait défiler l'action d'une case. */
+/** Pose une action sur une case, ou passe à la suivante. Vider demande la Suppression de case. */
 export function cycle(S: GameState, i: number, s: number): Result {
   const t = S.tracks[i]
-  if (!lv(S, 'edit') || gone(S, 'rec') || S.rec || !t) return NO
-  const seq: Cell[] = [null, ...ORDER].filter((k) => k !== 'cool' || S.flags.cool)
-  const n = seq[(seq.indexOf(t[s] ?? null) + 1) % seq.length]!
-  if (!t[s] && t.filter(Boolean).length >= cap(S)) return { ok: false, events: [{ type: 'full' }] }
-  t[s] = n
+  if (gone(S, 'rec') || !t) return NO
+  const actions = ORDER.filter((k) => k !== 'cool' || S.flags.cool)
+  const seq: Cell[] = lv(S, 'erase') ? [null, ...actions] : [...actions]
+  const current = t[s] ?? null
+  if (!current && t.filter(Boolean).length >= cap(S)) return { ok: false, events: [{ type: 'full' }] }
+  t[s] = current ? seq[(seq.indexOf(current) + 1) % seq.length]! : actions[0]!
   return done([{ type: 'edit' }])
 }
 
-/** Retouche : vide une case. */
+/** Suppression de case : vide une case d'un coup. */
 export function clear(S: GameState, i: number, s: number): Result {
   const t = S.tracks[i]
-  if (!lv(S, 'edit') || gone(S, 'rec') || S.rec || !t?.[s]) return NO
+  if (!lv(S, 'erase') || gone(S, 'rec') || !t?.[s]) return NO
   t[s] = null
   return done([{ type: 'edit' }])
 }
@@ -277,7 +239,6 @@ export function giveUp(S: GameState, k: GiveKey): Result {
   }
   S.cr -= c
   S.gave.push(k)
-  if (k === 'rec' || k === 'pads') S.rec = null
   return done([{ type: 'give', key: k }])
 }
 

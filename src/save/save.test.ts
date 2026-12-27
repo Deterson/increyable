@@ -52,7 +52,7 @@ describe('sauvegarde', () => {
     const S = decode(JSON.stringify({ version: 1, state: { cr: 5, tracks: [] } }))!
     expect(S.cr).toBe(5)
     expect(S.heat).toBe(0)
-    expect(S.flags).toEqual({ cool: false, looped: false })
+    expect(S.flags).toEqual({ cool: false })
   })
 
   it('donne une graine aux sauvegardes qui n’en avaient pas', () => {
@@ -61,9 +61,9 @@ describe('sauvegarde', () => {
     expect(S.replay).toBe(0)
   })
 
-  it('oublie l’amélioration Accord', () => {
-    const S = decode(JSON.stringify({ version: 3, state: { cr: 5, tracks: [], ups: { accord: 1, ext: 2 }, seen: { accord: true } } }))!
-    expect(S.ups).toEqual({ ext: 2 })
+  it('oublie l’Accord, et change la Retouche en Suppression de case', () => {
+    const S = decode(JSON.stringify({ version: 3, state: { cr: 5, tracks: [], ups: { accord: 1, edit: 1, ext: 2 }, seen: { accord: true, edit: true } } }))!
+    expect(S.ups).toEqual({ ext: 2, erase: 1 })
     expect(S.seen).toEqual({})
   })
 
@@ -79,8 +79,8 @@ describe('sauvegarde', () => {
     })
     const S = decode(raw)!
     expect(S.tracks).toEqual([['extract', 'shape', 'sell', 'cool', null]])
-    expect(S.rec).toEqual({ i: 0, left: 3, c: ['cool', null, 'extract'] })
-    expect(S.flags).toEqual({ cool: true, looped: true })
+    expect(S.flags).toEqual({ cool: true })
+    expect('rec' in S).toBe(false)
   })
 
   it('passe par un stockage, et survit à un stockage cassé', () => {

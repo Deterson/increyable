@@ -1,6 +1,6 @@
 # Boucles
 
-Jeu incrémental en français, jouable dans le navigateur. On enregistre ses gestes sur des pistes qui se répètent, puis on délègue, puis on renonce à l'interface.
+Jeu incrémental en français, jouable dans le navigateur. On pose des actions sur des pistes qui se répètent, puis on délègue, puis on renonce à l'interface.
 
 - Règles du jeu et intentions : `docs/conception.md`. À lire avant de toucher au moteur.
 - Défauts connus et décisions en attente : `docs/a-revoir.md`.
@@ -22,7 +22,7 @@ Vue 3, TypeScript strict, Vite. Vitest pour le moteur, Playwright pour quelques 
 
 Le moteur ne renvoie que des noms et des événements ; les textes français vivent côté interface.
 
-Usage du moteur : `fresh(graine)` crée la partie, `nextGame(S)` la suivante avec la même graine, `tick(S, dt)` la fait avancer, les commandes (`press`, `arm`, `buy`, `giveUp`, `check`, `fix`, `spread`, `cycle`, `clear`, `silenceNext`) renvoient `{ ok, events }`. L'état est modifié en place. Le générateur aléatoire est dans l'état (`S.rng`).
+Usage du moteur : `fresh(graine)` crée la partie, `nextGame(S)` la suivante avec la même graine, `tick(S, dt)` la fait avancer, les commandes (`press`, `buy`, `giveUp`, `check`, `fix`, `spread`, `cycle`, `clear`, `silenceNext`) renvoient `{ ok, events }`. L'état est modifié en place. Le générateur aléatoire est dans l'état (`S.rng`).
 
 ## Règles de travail
 

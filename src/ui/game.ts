@@ -6,7 +6,6 @@ import {
   GIVE_BOOST,
   GIVE_KEYS,
   ORDER,
-  arm,
   buy,
   cap,
   check,
@@ -31,7 +30,7 @@ import { createSound, toneOf, voices } from './sound.ts'
 import { startTicker } from './ticker.ts'
 import { pct, times } from './format.ts'
 import { t } from './i18n/index.ts'
-import { ACTION_KEYS, RECORD_KEY, hasKeyboard } from './keys.ts'
+import { ACTION_KEYS, hasKeyboard } from './keys.ts'
 
 type Fire = Extract<GameEvent, { type: 'fire' }>
 
@@ -105,7 +104,7 @@ export function createGame(storage: Storage) {
     const S = state.value
     const keys = [ACTION_KEYS.extract, ACTION_KEYS.shape, ACTION_KEYS.sell] as [string, string, string]
     if (!S.hands && !S.tracks.length) say(t.messages.start(keyboard ? keys : null))
-    else if (S.tracks.length && !S.flags.looped && !S.rec) say(t.messages.record(keyLabel(RECORD_KEY), CFG.steps))
+    else if (S.tracks.length && !S.tracks.some((tr) => tr.some(Boolean))) say(t.messages.place(keyboard))
   }
 
   /** Transforme les événements du moteur en messages ; le dernier l'emporte. */
@@ -119,15 +118,6 @@ export function createGame(storage: Storage) {
           break
         case 'unlock':
           say(t.messages.coolUnlocked(keyLabel(ACTION_KEYS.cool)))
-          break
-        case 'arm':
-          say(t.messages.armed(e.track + 1, cap(S)))
-          break
-        case 'cancel':
-          say(t.messages.cancelled)
-          break
-        case 'recorded':
-          say(t.messages.recorded(e.track + 1))
           break
         case 'full':
           say(t.messages.trackFull(cap(S)))
@@ -157,7 +147,6 @@ export function createGame(storage: Storage) {
           if (e.key !== 'rec') sound.purchase(lv(S, e.key) - 1, S.act)
           if (e.key === 'rec') hint()
           else if (e.key === 'piste') say(t.messages.trackAdded(S.tracks.length))
-          else if (e.key === 'edit') say(t.messages.edit)
           else if (e.key === 'deleg') say(t.messages.delegated)
           else if (e.key === 'renon') say(t.messages.renouncing)
           break
@@ -196,19 +185,12 @@ export function createGame(storage: Storage) {
     raf = requestAnimationFrame(frame)
   }
 
-  function armNext(): void {
-    const S = state.value
-    if (!S.tracks.length) return
-    const i = S.rec ? S.rec.i : Math.max(0, S.tracks.findIndex((t) => !t.some(Boolean)))
-    command(arm(S, i))
-  }
-
   function play(k: Action): Result {
     const r = command(press(state.value, k))
     const S = state.value
     if (r.ok && !recHinted && S.cr >= CFG.rec && !S.tracks.length) {
       recHinted = true
-      say(t.messages.canAffordRecorder)
+      say(t.messages.canAffordMachine)
     }
     return r
   }
@@ -220,7 +202,7 @@ export function createGame(storage: Storage) {
     if (action) {
       play(action)
       flash(action, 90)
-    } else if (key === RECORD_KEY) armNext()
+    }
   }
 
   const onVisibility = (): void => {
@@ -289,8 +271,6 @@ export function createGame(storage: Storage) {
     stop,
     play,
     flash,
-    armNext,
-    arm: (i: number) => command(arm(state.value, i)),
     cycle: (i: number, s: number) => command(cycle(state.value, i, s)),
     clear: (i: number, s: number) => command(clear(state.value, i, s)),
     buy: (k: BuyKey) => command(buy(state.value, k)),
