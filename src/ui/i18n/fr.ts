@@ -56,6 +56,7 @@ export const fr = {
     title: 'Améliorations',
     groups: { agents: 'Agents', machine: 'Machine', resources: 'Ressources' },
     empty: 'Les améliorations apparaîtront ici avec tes premiers crédits.',
+    done: 'Plus d’amélioration disponible',
     names: {
       piste: 'Piste de plus',
       cell: 'Case de plus',

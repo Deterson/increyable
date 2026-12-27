@@ -38,6 +38,8 @@ const groups = computed(() => {
       }),
   })).filter((g) => g.items.length)
 })
+/** Une liste vide après des achats : il ne reste rien à prendre. */
+const bought = computed(() => Object.keys(S.value.ups).length > 0)
 </script>
 
 <template>
@@ -59,6 +61,6 @@ const groups = computed(() => {
         </button>
       </div>
     </div>
-    <p v-if="!groups.length" class="facts">{{ t.shop.empty }}</p>
+    <p v-if="!groups.length" class="facts">{{ bought ? t.shop.done : t.shop.empty }}</p>
   </section>
 </template>
