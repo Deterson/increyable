@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ECHO_FADE, ECHO_LOWPASS, ECHO_SPACING, LOOPS_PER_CHORD, PURCHASE_LENGTH, SHEPARD_FROM, TRACK_TONES, createSound, degreeFreq, envelope, noteFreq, overheatFreq, purchaseNotes, purchaseVibrato, strumLength, strumNotes, toneOf, voices } from './sound.ts'
+import { ECHO_FADE, ECHO_LOWPASS, ECHO_SPACING, LOOPS_PER_CHORD, PURCHASE_LENGTH, SHEPARD_FROM, SHEPARD_VOICES, TRACK_TONES, createSound, degreeFreq, envelope, noteFreq, overheatFreq, purchaseNotes, purchaseVibrato, strumLength, strumNotes, toneOf, voices } from './sound.ts'
 
 // Fréquences des notes utilisées, en Hz.
 const HZ = {
@@ -74,19 +74,29 @@ describe('son d’un achat', () => {
     for (let step = 1; step < 7; step++) {
       const [high, low] = purchaseNotes(SHEPARD_FROM + step)
       expect(low!.freq).toBeCloseTo(high!.freq / 2)
-      expect(low!.lower).toBe(true)
+      expect([high!.voice, low!.voice]).toEqual([0, 1])
       expect(high!.level).toBeLessThan(top)
       expect(high!.level + low!.level).toBeCloseTo(1)
       top = high!.level
     }
     // Une octave plus loin, la note repart du même endroit.
-    expect(purchaseNotes(SHEPARD_FROM + 7)).toEqual(purchaseNotes(SHEPARD_FROM))
+    expect(purchaseNotes(SHEPARD_FROM + 7)[0]!.freq).toBe(purchaseNotes(SHEPARD_FROM)[0]!.freq)
     expect(purchaseNotes(29)[0]!.freq).toBeLessThan(degreeFreq(21))
+  })
+
+  it('une voix garde son timbre quand elle passe au-dessus, et une nouvelle arrive chaque octave', () => {
+    for (const wrap of [SHEPARD_FROM + 7, SHEPARD_FROM + 14]) {
+      const rising = purchaseNotes(wrap - 1)[1]!
+      expect(purchaseNotes(wrap)[0]!.voice).toBe(rising.voice)
+    }
+    expect([14, 21, 28].map((d) => SHEPARD_VOICES[purchaseNotes(d)[0]!.voice]!.wave)).toEqual(['sine', 'triangle', 'square'])
+    expect(SHEPARD_VOICES[purchaseNotes(29)[1]!.voice]!.wave).toBe('sawtooth')
   })
 
   it('vibre de plus en plus, et dure plus longtemps à chaque acte', () => {
     expect(purchaseVibrato(0)).toBeUndefined()
-    expect(purchaseVibrato(10)!.depth).toBeGreaterThan(purchaseVibrato(5)!.depth)
+    for (let d = 2; d <= 29; d++) expect(purchaseVibrato(d)!.depth).toBeGreaterThan(purchaseVibrato(d - 1)!.depth)
+    expect(purchaseVibrato(29)!.depth).toBe(45)
     expect(PURCHASE_LENGTH).toEqual({ 1: envelope(TRACK_TONES[0]!, 1, 0.5).end, 2: 0.6, 3: 1 })
   })
 })

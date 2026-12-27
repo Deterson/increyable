@@ -55,31 +55,48 @@ export const degreeFreq = (degree: number): number => hz('do', 4) * 2 ** ((12 * 
 /** Degré (do6) à partir duquel un son d'achat ne monte plus seul : il glisse vers l'octave du dessous. */
 export const SHEPARD_FROM = 14
 
+/**
+ * Les timbres des octaves successives au-delà de `SHEPARD_FROM`. Une voix garde le sien quand elle
+ * passe au-dessus : le cycle recommence sans rupture, et le son continue d'évoluer.
+ */
+export const SHEPARD_VOICES: { wave: OscillatorType; volume: number; lowpass?: number }[] = [
+  { wave: 'sine', volume: 1 },
+  { wave: 'triangle', volume: 1 },
+  // Carrée et dent de scie paraissent bien plus fortes.
+  { wave: 'square', volume: 0.4, lowpass: 2500 },
+  { wave: 'sawtooth', volume: 0.4, lowpass: 2500 },
+]
+
 export interface PurchaseNote {
   freq: number
   /** Volume par rapport à une note seule. */
   level: number
-  /** La voix du dessous, qui a un autre timbre. */
-  lower: boolean
+  /** Timbre : indice dans `SHEPARD_VOICES`. */
+  voice: number
 }
 
 /**
  * Les notes du son d'un achat : la `degree`-ième après le do, `degree` étant le niveau déjà possédé.
  * Au-delà de `SHEPARD_FROM`, comme une gamme de Shepard, la note s'efface sur une octave au profit de
- * celle du dessous, puis l'illusion recommence.
+ * celle du dessous, puis l'illusion recommence avec le timbre suivant.
  */
 export function purchaseNotes(degree: number): PurchaseNote[] {
-  if (degree < SHEPARD_FROM) return [{ freq: degreeFreq(degree), level: 1, lower: false }]
+  if (degree < SHEPARD_FROM) return [{ freq: degreeFreq(degree), level: 1, voice: 0 }]
   const step = (degree - SHEPARD_FROM) % MAJOR.length
   const fade = step / MAJOR.length
-  const top = { freq: degreeFreq(SHEPARD_FROM + step), level: 1 - fade, lower: false }
-  const bottom = { freq: degreeFreq(SHEPARD_FROM + step - MAJOR.length), level: fade, lower: true }
+  const cycle = Math.floor((degree - SHEPARD_FROM) / MAJOR.length)
+  const voice = (n: number): number => Math.min(n, SHEPARD_VOICES.length - 1)
+  const top = { freq: degreeFreq(SHEPARD_FROM + step), level: 1 - fade, voice: voice(cycle) }
+  const bottom = { freq: degreeFreq(SHEPARD_FROM + step - MAJOR.length), level: fade, voice: voice(cycle + 1) }
   return fade ? [top, bottom] : [top]
 }
 
+/** Degré du dernier niveau d'amélioration, où le vibrato atteint son maximum. */
+const LAST_DEGREE = 29
+
 /** Vibrato d'un son d'achat, d'autant plus large que le niveau est élevé. */
 export const purchaseVibrato = (degree: number): Tone['vibrato'] =>
-  degree ? { rate: 6, depth: Math.min(45, degree * 2.5) } : undefined
+  degree ? { rate: 6, depth: 45 * Math.min(1, degree / LAST_DEGREE) } : undefined
 
 /** Durée d'un son d'achat selon l'acte, en secondes. */
 export const PURCHASE_LENGTH: Record<1 | 2 | 3, number> = { 1: 0.3, 2: 0.6, 3: 1 }
@@ -246,10 +263,10 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
     if (!enabled.value || !ac) return
     const length = PURCHASE_LENGTH[act]
     const vibrato = purchaseVibrato(degree)
-    for (const { freq, level, lower } of purchaseNotes(degree)) {
-      const wave = lower ? 'triangle' : 'sine'
-      const peak = 0.09 * TRACK_TONES[0]!.volume * level
-      note(ac, wave, freq, peak, ac.currentTime, 1, 0, { detune: 0, wave, volume: 1, vibrato, length })
+    for (const { freq, level, voice } of purchaseNotes(degree)) {
+      const { wave, volume, lowpass } = SHEPARD_VOICES[voice]!
+      const peak = 0.09 * TRACK_TONES[0]!.volume * level * volume
+      note(ac, wave, freq, peak, ac.currentTime, 1, 0, { detune: 0, wave, volume: 1, lowpass, vibrato, length })
       // La clochette tient à cette partielle, qui n'est pas une harmonique.
       if (act > 1) note(ac, 'sine', freq * 2.76, peak * 0.3, ac.currentTime, 1, 0, { detune: 0, wave: 'sine', volume: 1, vibrato, length: length / 2 })
     }
