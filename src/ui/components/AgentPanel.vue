@@ -30,9 +30,12 @@ const agents = computed(() =>
     const fixed = known && was !== undefined
     const x = known ? g.e : said(g)
     const label = fixed ? `${pct(was)} → 100 %` : (known ? t.agents.verified : t.agents.claims)(pct(x))
-    // Part de la barre remplie avant le recadrage.
-    const before = fixed ? Math.min(100, (was / x) * 100) + '%' : undefined
-    return { i, name: t.agents.names[i], known, fixed, width: x * 100, before, label }
+    // Après un recadrage, le remplissage couvre toute la barre et l'efficacité le rogne : les hachures, calées
+    // sur la barre, ne glissent pas pendant que l'agent dérive de nouveau.
+    const fill = fixed
+      ? { width: '100%', clipPath: `inset(0 ${100 - x * 100}% 0 0)`, '--before': was * 100 + '%' }
+      : { width: x * 100 + '%' }
+    return { i, name: t.agents.names[i], known, fixed, fill, label }
   }),
 )
 
@@ -56,7 +59,7 @@ const onAuto = (e: Event): void => game.setAuto(+(e.target as HTMLInputElement).
         <div class="gauge">
           <Transition :name="a.fixed ? '' : 'fade'">
             <div :key="a.fixed ? 'fixed' : 'now'">
-              <i :class="{ v: a.known, fixed: a.fixed }"><b :style="{ width: a.width + '%', '--before': a.before }"></b></i>
+              <i :class="{ v: a.known, fixed: a.fixed }"><b :style="a.fill"></b></i>
               <small :class="{ fixed: a.fixed }">{{ a.label }}</small>
             </div>
           </Transition>
