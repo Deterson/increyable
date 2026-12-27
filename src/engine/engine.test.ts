@@ -30,6 +30,7 @@ import {
   jumpTo,
   loopProgress,
   nextRandom,
+  powerMult,
   press,
   said,
   shown,
@@ -477,6 +478,25 @@ describe('Puissance', () => {
     expect(S.heat).toBeCloseTo(CFG.heat.extract)
   })
 
+  it('s’arrête à la délégation, et les agents copient la machine sans elle', () => {
+    const delegate = (power: number) => {
+      const S = fresh(1)
+      S.ups.power = power
+      S.ups.head = 1
+      S.tracks = [track({ 1: 'sell' }), track({ 5: 'sell' }), track({ 9: 'sell' })]
+      S.pieces = 1e4
+      for (let i = 0; i < CFG.steps * 4; i++) tick(S, stepDur(S))
+      S.cr = CFG.delegCost
+      expect(buy(S, 'deleg').ok).toBe(true)
+      return S
+    }
+    const plain = delegate(0)
+    const boosted = delegate(3)
+    expect(boosted.bp).toBeCloseTo(plain.bp)
+    expect(powerMult(boosted)).toBe(1)
+    expect(avail(Object.assign(boosted, { ups: {} }), 'power')).toBe(false)
+  })
+
   it('a trois rangs, une fois la machine installée', () => {
     const S = fresh(1)
     expect(avail(S, 'power')).toBe(false)
@@ -917,7 +937,7 @@ describe('moteur', () => {
   it('l’acte 2 de départ a le gain attendu d’un canon à quatre pistes', () => {
     const S = jumpTo(2, 1)
     // Mesuré par le moteur : un témoin, à mettre à jour avec l'équilibrage.
-    expect(bpNow(S)).toBeCloseTo(174.2, 0)
+    expect(bpNow(S)).toBeCloseTo(43.6, 0)
     expect(S.heat).toBeLessThan(5)
     expect(S.jams).toBe(0)
   })

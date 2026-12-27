@@ -6,7 +6,7 @@ export const CFG = {
   step: 0.5,
   /** Temps par boucle. */
   steps: 16,
-  /** Ce que fait chaque action de la machine selon le niveau de Puissance. Les gestes à la main ne changent pas. */
+  /** À l'acte 1, ce que fait chaque action de la machine selon le niveau de Puissance. Les gestes à la main ne changent pas. */
   power: [1, 2, 3, 4],
   /** Multiplicateur d'une action répétée deux fois de suite sur une piste. */
   mono: 0.5,
@@ -134,7 +134,7 @@ export const JUMP = {
   /** Secondes simulées pour mesurer le gain de la machine. */
   settle: 60,
   act2: {
-    ups: { piste: 3, cell: 4, ext: 6, fac: 6, ven: 6, qual: 4, cool: 3, tempo: 2, erase: 1, head: 1, power: 3, deleg: 1 } as Partial<Record<UpgradeKey, number>>,
+    ups: { piste: 3, cell: 4, ext: 6, fac: 6, ven: 6, qual: 4, cool: 3, tempo: 2, erase: 1, head: 1, deleg: 1 } as Partial<Record<UpgradeKey, number>>,
     cr: 6000,
     total: 20000,
     tracks: 4,

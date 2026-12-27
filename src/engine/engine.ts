@@ -217,6 +217,7 @@ export function avail(S: GameState, k: BuyKey): boolean {
   const u = UPGRADES[k]
   if (lv(S, k) >= u.max || S.act < (u.act ?? 1)) return false
   if (k !== 'ext' && k !== 'fac' && k !== 'ven' && !S.tracks.length) return false
+  if (k === 'power' && S.act > 1) return false
   if (k === 'deleg' && S.tracks.length < CFG.delegTracks) return false
   if (k === 'renon' && S.agents.length < CFG.renonAgents) return false
   return true
@@ -247,6 +248,10 @@ export function buy(S: GameState, k: BuyKey): Result {
     S.ups[k] = lv(S, k) + 1
     if (k === 'piste') S.tracks.push(emptyTrack())
     if (k === 'deleg') {
+      // Les agents copient la machine sans sa Puissance, qui s'arrête ici.
+      const power = powerMult(S)
+      S.hist = S.hist.map((h) => h / power)
+      S.own /= power
       S.act = 2
       S.bp = bpNow(S)
     }
