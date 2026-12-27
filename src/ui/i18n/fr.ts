@@ -84,7 +84,7 @@ export const fr = {
       ext: (factor: string) => `Extraire rapporte ${factor}.`,
       fac: (factor: string) => `Façonner traite ${factor}.`,
       ven: (factor: string) => `Vendre écoule ${factor}, et le prix baisse moins vite.`,
-      qual: (bonus: string) => `Prix de base +${bonus}.`,
+      qual: (bonus: string) => `Prix +${bonus}.`,
       cool: (less: string, bonus: string) => `Chaque action chauffe ${less} de moins. Rendement à chaud +${bonus}.`,
       tempo: (faster: string) => `Les boucles tournent ${faster} plus vite.`,
       erase: 'Permet de supprimer des actions avec un clic droit.',

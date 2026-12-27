@@ -16,7 +16,7 @@ Chaque mécanique naît du problème créé par la précédente, et les ressourc
 | --- | --- | --- |
 | Extraire | D | Produit du brut |
 | Façonner | F | Transforme le brut en pièces, une pour une, par lot limité |
-| Vendre | J | Vend un lot de pièces contre des crédits ; chaque vente fait baisser le prix, qui remonte avec le temps |
+| Vendre | J | Vend un lot de pièces contre des crédits ; chaque vente fait baisser le prix, qui remonte avec le temps. Chaque niveau de Qualité ajoute 0,2 au prix, après la baisse |
 | Refroidir | K | Baisse la chaleur ; débloquée après la première surchauffe |
 
 Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY). Sur téléphone, aucune touche n’est mentionnée.
@@ -29,7 +29,7 @@ Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY). Sur 
 - Une piste contient au plus une action par temps, et 4 actions au départ (12 au maximum).
 - La machine tourne et rapporte dès son installation, en silence. L’amélioration **Tête de lecture** (100 crédits) fait entendre ses actions, sans rien changer aux gains.
 - **Machine optimale aléatoire** (débloquée par Fordisme) : pose le dosage d’actions qui rapporte le plus sans surchauffer avec les améliorations du moment, cherché en essayant le moteur, dans un placement tiré au hasard à chaque clic.
-- **Puissance I, II, III** (acte 1 seulement, les agents copient la machine sans elle) : chaque action de la machine compte 2, 3 puis 4 fois (sauf Refroidir), sans chauffer davantage. Pour une Vente, seuls les crédits sont multipliés : elle consomme autant de pièces et fait baisser le prix autant. Les gestes à la main ne changent pas.
+- **Puissance I, II, III** (acte 1 seulement, les agents copient la machine sans elle) : chaque action de la machine compte 2, 3 puis 4 fois (sauf Refroidir), sans chauffer davantage. Une vente puissante écoule plus de pièces sans faire chuter le prix davantage. Les gestes à la main ne changent pas.
 - La **machine** (10 crédits) donne la première piste. On pose une action sur une case d’un clic, et on la change en recliquant. La vider demande l’amélioration **Suppression de case** : clic droit, ou clics successifs jusqu’à la case vide.
 
 À chaque temps, les actions sont résolues dans l'ordre Extraire, Façonner, Vendre, Refroidir, avec une règle :
@@ -59,4 +59,4 @@ Des actions sur un même temps ne se gênent pas et ne se renforcent pas. L’am
 
 ## Rythme mesuré
 
-Par les robots de `sim/`, pas par des joueurs : environ 31 minutes avec des pistes en canon, 32 avec des pistes au hasard.
+Par les robots de `sim/`, pas par des joueurs : environ 54 minutes avec des pistes en canon, 68 avec des pistes au hasard.

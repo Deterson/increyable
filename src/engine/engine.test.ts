@@ -35,6 +35,7 @@ import {
   nextRandom,
   powerMult,
   press,
+  price,
   said,
   shown,
   silenceNext,
@@ -417,6 +418,30 @@ describe('Tête de lecture', () => {
   })
 })
 
+describe('Qualité', () => {
+  const sale = (qual: number, dem: number) => {
+    const S = fresh(1)
+    S.ups.qual = qual
+    S.pieces = 1000
+    S.dem = dem
+    const out = fires(press(S, 'sell').events)[0]!.out
+    return { out, sold: 1000 - S.pieces, dem: S.dem }
+  }
+
+  it('ajoute 0,2 au prix de chaque pièce, quelle que soit la baisse du prix', () => {
+    for (const dem of [1, 0.1]) {
+      const base = sale(0, dem)
+      const boosted = sale(3, dem)
+      expect(boosted.out - base.out).toBeCloseTo(3 * CFG.qualBonus * base.sold)
+      expect(boosted.dem).toBeCloseTo(base.dem)
+    }
+    const S = fresh(1)
+    S.ups.qual = 3
+    S.dem = 0.1
+    expect(price(S)).toBeCloseTo(0.1 * CFG.price + 0.6)
+  })
+})
+
 describe('Puissance', () => {
   const sale = (power: number, src: 'machine' | 'main') => {
     const S = fresh(1)
@@ -427,12 +452,12 @@ describe('Puissance', () => {
     return { S, out: fires(step(S))[0]!.out }
   }
 
-  it('multiplie ce que rapporte chaque action de la machine, sans vendre plus de pièces', () => {
+  it('fait compter chaque action de la machine deux, trois puis quatre fois', () => {
     const base = sale(0, 'machine')
     for (const level of [1, 2, 3]) {
       const boosted = sale(level, 'machine')
       expect(boosted.out).toBeCloseTo(base.out * (level + 1))
-      expect(boosted.S.pieces).toBeCloseTo(base.S.pieces)
+      expect(1000 - boosted.S.pieces).toBeCloseTo((1000 - base.S.pieces) * (level + 1))
       expect(boosted.S.dem).toBeCloseTo(base.S.dem)
     }
     const S = fresh(1)
@@ -962,7 +987,7 @@ describe('moteur', () => {
   it('l’acte 2 de départ a le gain attendu d’un canon à quatre pistes', () => {
     const S = jumpTo(2, 1)
     // Mesuré par le moteur : un témoin, à mettre à jour avec l'équilibrage.
-    expect(bpNow(S)).toBeCloseTo(43.6, 0)
+    expect(bpNow(S)).toBeCloseTo(41.6, 0)
     expect(S.heat).toBeLessThan(5)
     expect(S.jams).toBe(0)
   })

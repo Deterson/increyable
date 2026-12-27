@@ -13,7 +13,7 @@ import {
   hotYield,
   lv,
   powerMult,
-  price,
+  priceBonus,
   shown,
   stepDur,
   waived,
@@ -53,12 +53,14 @@ function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: nu
     S.pieces += out
   }
   if (k === 'sell') {
-    const n = Math.min(S.pieces, CFG.ven * Math.pow(y, lv(S, 'ven')))
+    const n = Math.min(S.pieces, CFG.ven * Math.pow(y, lv(S, 'ven')) * power)
     const q = CFG.sens / Math.pow(y, lv(S, 'ven'))
-    // La Puissance ne multiplie que les crédits : les pièces vendues et la baisse du prix restent les mêmes.
-    const g = (price(S) * mult * power * hm * S.dem * (1 - Math.exp(-q * n))) / q
+    // Une vente puissante écoule plus de pièces sans faire chuter le prix davantage.
+    // Le prix érodé par la demande, puis le bonus de Qualité sur chaque pièce.
+    const eroded = (CFG.price * power * S.dem * (1 - Math.exp((-q * n) / power))) / q
+    const g = (eroded + priceBonus(S) * n) * mult * hm
     S.pieces -= n
-    S.dem *= Math.exp(-q * n)
+    S.dem *= Math.exp((-q * n) / power)
     if (src === 'track') S.own += g
     out = g * boost(S)
     gain(S, out)

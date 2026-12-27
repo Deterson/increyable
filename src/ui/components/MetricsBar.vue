@@ -7,7 +7,7 @@ import { t } from '../i18n/index.ts'
 
 const S = useGame().state
 
-const priceNow = computed(() => fixed(price(S.value) * S.value.dem, 2))
+const priceNow = computed(() => fixed(price(S.value), 2))
 const heat = computed(() => (S.value.jam ? t.metrics.overheat : '×' + fixed(hotYield(S.value), 1)))
 </script>
 
