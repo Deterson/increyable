@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { playGame } from './bot.ts'
 
 describe('robots', () => {
-  it('finissent la partie avec des pistes en canon, en moins d’une heure', () => {
+  it('finissent la partie avec des pistes en canon, en moins de trois quarts d’heure', () => {
     const r = playGame('canon', 1)
     expect(r.finished).toBe(true)
-    expect(r.minutes).toBeGreaterThan(40)
-    expect(r.minutes).toBeLessThan(60)
+    expect(r.minutes).toBeGreaterThan(25)
+    expect(r.minutes).toBeLessThan(45)
   })
 
   it('finissent aussi la partie avec des pistes au hasard', () => {

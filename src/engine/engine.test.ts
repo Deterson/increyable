@@ -22,6 +22,7 @@ import {
   err,
   fix,
   fresh,
+  hotYield,
   giveNext,
   giveCost,
   giveUp,
@@ -241,6 +242,20 @@ describe('chaleur', () => {
     S.heat = 50
     const [e] = fires(press(S, 'extract').events)
     expect(e!.out).toBeCloseTo(CFG.ext * 1.5)
+  })
+
+  it('l’Isolation relève de 0,1 le rendement à froid comme à la limite, jusqu’à dix niveaux', () => {
+    const S = fresh(1)
+    for (const n of [0, 1, 10]) {
+      S.ups.cool = n
+      S.heat = 0
+      expect(hotYield(S)).toBeCloseTo(1 + 0.1 * n)
+      S.heat = CFG.heatMax
+      expect(hotYield(S)).toBeCloseTo(2 + 0.1 * n)
+    }
+    expect(avail(Object.assign(S, { tracks: [emptyTrack()] }), 'cool')).toBe(false)
+    S.ups.cool = 9
+    expect(avail(S, 'cool')).toBe(true)
   })
 
   it('redescend seule', () => {
@@ -854,7 +869,7 @@ describe('moteur', () => {
   it('l’acte 2 de départ a le gain attendu d’un canon à quatre pistes', () => {
     const S = jumpTo(2, 1)
     // Mesuré par le moteur : un témoin, à mettre à jour avec l'équilibrage.
-    expect(bpNow(S)).toBeCloseTo(29.8, 0)
+    expect(bpNow(S)).toBeCloseTo(43.6, 0)
     expect(S.heat).toBeLessThan(5)
     expect(S.jams).toBe(0)
   })

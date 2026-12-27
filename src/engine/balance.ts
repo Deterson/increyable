@@ -17,6 +17,8 @@ export const CFG = {
   passive: 0.08,
   /** Durée de la surchauffe, en secondes. */
   jam: 5,
+  /** Rendement à chaud gagné par niveau d'Isolation. */
+  coolYield: 0.1,
   /** Pendant la surchauffe, la chaleur redescend de heatMax à ce plancher. */
   jamFloor: 35,
   ext: 2,
@@ -98,7 +100,7 @@ export const UPGRADES: Record<UpgradeKey, UpgradeDef> = {
   fac: { base: 12, growth: 2, max: 30 },
   ven: { base: 15, growth: 2, max: 30 },
   qual: { base: 50, growth: 2.5, max: 30 },
-  cool: { base: 60, growth: 2.3, max: 8 },
+  cool: { base: 60, growth: 2.3, max: 10 },
   tempo: { base: 200, growth: 3, max: 6 },
   erase: { base: 250, growth: 1, max: 1 },
   head: { base: 100, growth: 1, max: 1 },

@@ -10,6 +10,7 @@ import {
   drift,
   giveCost,
   gone,
+  hotYield,
   lv,
   price,
   shown,
@@ -47,7 +48,7 @@ function overheat(S: GameState, ev: GameEvent[]): void {
  */
 function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: number, later = false): void {
   const src = track === undefined ? 'hand' : 'track'
-  const hm = 1 + Math.min(S.heat, CFG.heatMax) / CFG.heatMax
+  const hm = hotYield(S)
   const y = CFG.factor.yield
   let out = 0
   if (k === 'extract') {

@@ -1,7 +1,7 @@
 // Textes qui dépendent de l'état ou de l'équilibrage. Les phrases sont dans i18n/.
 import { CFG, GIVE_BOOST, GIVE_KEYS, nextGoal, waived } from '../engine/index.ts'
 import type { GameState, GiveKey, UpgradeKey } from '../engine/index.ts'
-import { fmt, pct, times } from './format.ts'
+import { fmt, fixed, pct, times } from './format.ts'
 import { t } from './i18n/index.ts'
 
 export function goalText(S: GameState): string {
@@ -39,6 +39,7 @@ export function upgradeText(k: UpgradeKey): string {
     case 'qual':
       return d.qual(pct(f.qual - 1))
     case 'cool':
+      return d.cool(pct(1 - f.cool), fixed(CFG.coolYield, 1))
     case 'tempo':
     case 'soin':
     case 'charte':

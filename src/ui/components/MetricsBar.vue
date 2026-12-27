@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CFG, gone, price } from '../../engine/index.ts'
+import { gone, hotYield, price } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { fixed, fmt } from '../format.ts'
 import { t } from '../i18n/index.ts'
@@ -8,7 +8,7 @@ import { t } from '../i18n/index.ts'
 const S = useGame().state
 
 const priceNow = computed(() => fixed(price(S.value) * S.value.dem, 2))
-const heat = computed(() => (S.value.jam ? t.metrics.overheat : '×' + fixed(1 + S.value.heat / CFG.heatMax, 1)))
+const heat = computed(() => (S.value.jam ? t.metrics.overheat : '×' + fixed(hotYield(S.value), 1)))
 </script>
 
 <template>
