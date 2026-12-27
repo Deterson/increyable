@@ -27,8 +27,6 @@ export const CFG = {
   fac: 2,
   ven: 4,
   price: 1,
-  /** Ce que chaque niveau de Qualité ajoute au prix d'une pièce, hors de portée de la baisse. */
-  qualBonus: 0.2,
   /** Sensibilité du prix à la quantité vendue. */
   sens: 0.04,
   /** Constante de temps de remontée de la demande, en secondes. */
@@ -79,6 +77,8 @@ export const CFG = {
   factor: {
     yield: 1.4,
     tempo: 0.9,
+    /** Prix d'une pièce par niveau de Qualité, à pleine demande. */
+    qual: 1.15,
     cool: 0.88,
     soin: 0.85,
     charte: 0.8,

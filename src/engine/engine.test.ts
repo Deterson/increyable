@@ -428,17 +428,19 @@ describe('Qualité', () => {
     return { out, sold: 1000 - S.pieces, dem: S.dem }
   }
 
-  it('ajoute 0,2 au prix de chaque pièce, quelle que soit la baisse du prix', () => {
+  it('monte le prix de 15 % par niveau, et ce gain reste entier quand le prix baisse', () => {
     for (const dem of [1, 0.1]) {
       const base = sale(0, dem)
       const boosted = sale(3, dem)
-      expect(boosted.out - base.out).toBeCloseTo(3 * CFG.qualBonus * base.sold)
+      expect(boosted.out - base.out).toBeCloseTo((CFG.factor.qual ** 3 - 1) * CFG.price * base.sold)
       expect(boosted.dem).toBeCloseTo(base.dem)
     }
     const S = fresh(1)
     S.ups.qual = 3
     S.dem = 0.1
-    expect(price(S)).toBeCloseTo(0.1 * CFG.price + 0.6)
+    expect(price(S)).toBeCloseTo((0.1 + 1.15 ** 3 - 1) * CFG.price)
+    S.dem = 1
+    expect(price(S)).toBeCloseTo(1.15 ** 3 * CFG.price)
   })
 })
 
@@ -987,7 +989,7 @@ describe('moteur', () => {
   it('l’acte 2 de départ a le gain attendu d’un canon à quatre pistes', () => {
     const S = jumpTo(2, 1)
     // Mesuré par le moteur : un témoin, à mettre à jour avec l'équilibrage.
-    expect(bpNow(S)).toBeCloseTo(41.6, 0)
+    expect(bpNow(S)).toBeCloseTo(39.9, 0)
     expect(S.heat).toBeLessThan(5)
     expect(S.jams).toBe(0)
   })

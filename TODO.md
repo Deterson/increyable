@@ -1,5 +1,5 @@
 # À faire
 
 - [x] Mettre le jeu sur GitHub Pages : build statique (`npm run build`), `base` de Vite adaptée au nom du dépôt, déploiement automatique.
-- [ ] Trouver un moyen de rendre le jeu plus long. Aujourd'hui, les robots finissent en environ 54 minutes (68 avec des pistes au hasard).
+- [ ] Trouver un moyen de rendre le jeu plus long. Aujourd'hui, les robots finissent en environ 35 minutes (45 avec des pistes au hasard).
 - [ ] Recommencer le jeu avec un bonus permanent. Touche la sauvegarde (une migration) et le moteur (une règle de plus, donc un test), et demande de relancer la simulation.

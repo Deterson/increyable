@@ -75,7 +75,7 @@ export const stepDur = (S: GameState): number => CFG.step * Math.pow(CFG.factor.
 /** Multiplicateur de gains issu de l'acte 3. */
 export const boost = (S: GameState): number => S.gave.reduce((a, k) => a * GIVE_BOOST[k], S.run)
 
-export const priceBonus = (S: GameState): number => CFG.qualBonus * lv(S, 'qual')
+export const priceBonus = (S: GameState): number => CFG.price * (Math.pow(CFG.factor.qual, lv(S, 'qual')) - 1)
 
 /** Prix d'une pièce à vendre maintenant : la demande l'érode, pas le bonus de Qualité. */
 export const price = (S: GameState): number => CFG.price * S.dem + priceBonus(S)

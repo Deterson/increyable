@@ -40,7 +40,7 @@ export function upgradeText(k: UpgradeKey, level: number): string {
     case 'ven':
       return d[k](times(f.yield))
     case 'qual':
-      return d.qual(fixed(CFG.qualBonus, 1))
+      return d.qual(pct(f.qual - 1))
     case 'cool':
       return d.cool(pct(1 - f.cool), fixed(CFG.coolYield, 1))
     case 'tempo':
