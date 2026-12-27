@@ -114,8 +114,8 @@ export const STRUM = { first: 0.4, last: 9, volume: 0.045 }
 export const strumLength = (count: number): number =>
   STRUM.first * (STRUM.last / STRUM.first) ** ((count - 1) / (GIVE_KEYS.length - 1))
 
-/** Son de la surchauffe : montée et extinction en secondes, et filtre. */
-export const OVERHEAT = { attack: 0.6, release: 1.5, lowpass: 500, volume: 0.06 }
+/** Son de la surchauffe : durée, montée et extinction en secondes, et filtre. */
+export const OVERHEAT = { length: 1.5, attack: 0.15, release: 0.8, lowpass: 500, volume: 0.06 }
 
 /** La note de Refroidir dans l'accord en cours, descendue dans le grave. */
 export function overheatFreq(act: 1 | 2 | 3, loop: number): number {
@@ -280,10 +280,10 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
     strumNotes(act, loop).forEach((freq, i) => note(ac!, tone.wave, freq, STRUM.volume, start + i * 0.07, 1, 0, tone))
   }
 
-  /** Note grave qui enfle puis s'éteint, le temps d'une surchauffe de `seconds`. */
-  function overheat(act: 1 | 2 | 3, loop: number, seconds: number): void {
+  /** Note grave qui enfle puis s'éteint, au début d'une surchauffe. */
+  function overheat(act: 1 | 2 | 3, loop: number): void {
     if (!enabled.value || !ac) return
-    const { attack, release, lowpass, volume } = OVERHEAT
+    const { length, attack, release, lowpass, volume } = OVERHEAT
     const at = ac.currentTime
     const o = ac.createOscillator()
     const filter = ac.createBiquadFilter()
@@ -294,11 +294,11 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
     filter.frequency.value = lowpass
     g.gain.setValueAtTime(0, at)
     g.gain.linearRampToValueAtTime(volume, at + attack)
-    g.gain.setValueAtTime(volume, at + seconds - release)
-    g.gain.linearRampToValueAtTime(0, at + seconds)
+    g.gain.setValueAtTime(volume, at + length - release)
+    g.gain.linearRampToValueAtTime(0, at + length)
     o.connect(filter).connect(g).connect(ac.destination)
     o.start(at)
-    o.stop(at + seconds)
+    o.stop(at + length)
   }
 
   /** Petit coup quand la machine travaille, avant la Tête de lecture. */

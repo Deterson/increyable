@@ -120,7 +120,7 @@ export function createGame(storage: Storage) {
     for (const e of events) {
       switch (e.type) {
         case 'jam':
-          sound.overheat(S.act, S.loops - chordBase, CFG.jam)
+          sound.overheat(S.act, S.loops - chordBase)
           say(t.messages.jam)
           break
         case 'unlock':
