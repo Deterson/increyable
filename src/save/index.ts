@@ -4,7 +4,7 @@ import type { GameState } from '../engine/index.ts'
 export const SAVE_KEY = 'increyable-save'
 /** Nom de la clé quand le jeu s'appelait autrement : lue tant que la nouvelle est absente. */
 export const OLD_SAVE_KEY = 'boucles-save'
-export const SAVE_VERSION = 5
+export const SAVE_VERSION = 6
 
 /** Une migration par changement de format : elle fait passer de la version n à n + 1. */
 export type Migration = (state: Record<string, unknown>) => Record<string, unknown>
@@ -38,6 +38,11 @@ export const MIGRATIONS: Record<number, Migration> = {
   },
   // v5 : chaque agent retient sa plus basse efficacité possible, inconnue jusqu'à la prochaine vérification.
   4: (s) => ({ ...s, agents: Array.isArray(s.agents) ? s.agents.map((g) => ({ ...g, low: CFG.effFloor })) : [] }),
+  // v6 : l'attention devient les tokens. Une partie d'avant n'est pas perdue, même sans ses mains.
+  5: (s) => {
+    const { att, ...state } = s
+    return { ...state, ...(att === undefined ? {} : { tokens: att }), lost: false }
+  },
 }
 
 interface Envelope {

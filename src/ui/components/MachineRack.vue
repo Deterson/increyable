@@ -22,8 +22,11 @@ const jam = computed(() => S.value.jam > 0 && !gone(S.value, 'heat'))
         {{ (S.cr >= CFG.rec ? t.machine.install : t.machine.price)(CFG.rec) }}
       </button>
       <TrackGrid />
-      <button v-if="canOptimize(S)" class="optimize" @click="game.optimize()">{{ t.machine.optimize }}</button>
-      <ActionPads v-if="!gone(S, 'pads')" />
+      <button v-if="canOptimize(S)" class="optimize" :disabled="S.tokens < CFG.tokenCost.optimize" @click="game.optimize()">
+        {{ t.machine.optimize(CFG.tokenCost.optimize) }}
+      </button>
+      <!-- Partie perdue : les touches restent là, hors d'atteinte. -->
+      <ActionPads v-if="!gone(S, 'pads') || S.lost" />
     </div>
   </section>
 </template>

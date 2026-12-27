@@ -19,6 +19,7 @@ import {
   optimize,
   nextGame,
   jumpTo,
+  jumpToEnd,
   press,
   silenceNext,
   spread,
@@ -49,6 +50,8 @@ export function createGame(storage: Storage) {
   const state = shallowRef<GameState>(loadGame(storage) ?? fresh(newSeed()))
   const speed = ref(1)
   const ending = ref(false)
+  /** « Arrêter » a été pressé : le son remonte et l'écho double. */
+  let surfaced = false
   const sound = createSound(storage)
   const keyboard = hasKeyboard()
   const keyLabel = (key: string): string | null => (keyboard ? key : null)
@@ -85,7 +88,7 @@ export function createGame(storage: Storage) {
     // Les accords repartent du début à chaque changement d'acte.
     if (S.act !== chordAct) markAct()
     const audible = fires.length <= AUDIBLE_FIRES
-    const echo = voices(S.act, S.gave.length, stepDur(S))
+    const echo = voices(S.act, S.gave.length, stepDur(S), surfaced ? 2 : 1)
     // Sans Tête de lecture, la machine tourne et rapporte en silence.
     const sequenced = lv(S, 'head') > 0
     for (const e of fires) {
@@ -148,7 +151,8 @@ export function createGame(storage: Storage) {
         case 'give':
           sound.strum(S.act, S.loops - chordBase, S.gave.length)
           // Après le dernier renoncement, l'écran de fin se passe de message.
-          say(S.gave.length < GIVE_KEYS.length ? t.messages.gaveUp(t.renounce.names[e.key], times(GIVE_BOOST[e.key])) : '')
+          // La partie perdue a son propre écran, lui aussi.
+          say(S.gave.length < GIVE_KEYS.length && !S.lost ? t.messages.gaveUp(t.renounce.names[e.key], times(GIVE_BOOST[e.key])) : '')
           break
         case 'buy':
           if (e.key !== 'rec') sound.purchase(lv(S, e.key) - 1, S.act)
@@ -177,6 +181,7 @@ export function createGame(storage: Storage) {
     }
     consume(fires)
     announce(others)
+    sound.dive(state.value.gave.length === GIVE_KEYS.length && !surfaced)
     publish()
   }
 
@@ -203,7 +208,7 @@ export function createGame(storage: Storage) {
   }
 
   function onKey(e: KeyboardEvent): void {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || state.value.lost) return
     const key = e.key.toUpperCase()
     const action = ORDER.find((a) => ACTION_KEYS[a] === key)
     if (action) {
@@ -218,8 +223,10 @@ export function createGame(storage: Storage) {
 
   function start(): void {
     last = performance.now()
-    if (state.value.hands || state.value.act > 1) say(t.messages.resumed)
-    hint()
+    if (!state.value.lost) {
+      if (state.value.hands || state.value.act > 1) say(t.messages.resumed)
+      hint()
+    }
     raf = requestAnimationFrame(frame)
     // Onglet caché : le navigateur suspend l'animation, un Worker prend le relais pour garder le rythme.
     stopTicker = startTicker(() => document.hidden && advance(), HIDDEN_STEP)
@@ -244,6 +251,7 @@ export function createGame(storage: Storage) {
     state.value = S
     markAct()
     recHinted = false
+    surfaced = false
     for (const k of Object.keys(fixedFrom)) delete fixedFrom[+k]
     save()
     if (text) say(text)
@@ -253,6 +261,8 @@ export function createGame(storage: Storage) {
   function stopAll(): void {
     if (ending.value) return
     ending.value = true
+    surfaced = true
+    sound.dive(false)
     const next = (): void => {
       silenceNext(state.value)
       publish()
@@ -293,9 +303,11 @@ export function createGame(storage: Storage) {
     stopAll,
     restart: () => replace(nextGame(state.value)),
     giveNext: () => command(giveNext(state.value)),
-    jump(act: 2 | 3): void {
+    jump(to: 2 | 3 | 'end'): void {
       const { seed, replay } = state.value
-      replace({ ...jumpTo(act, newSeed()), seed, replay }, act === 2 ? t.messages.act2 : t.messages.act3)
+      const S = to === 'end' ? jumpToEnd(newSeed()) : jumpTo(to, newSeed())
+      replace({ ...S, seed, replay }, to === 'end' ? undefined : to === 2 ? t.messages.act2 : t.messages.act3)
+      if (to === 'end') say('')
     },
   }
 }

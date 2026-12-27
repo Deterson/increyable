@@ -43,7 +43,7 @@ export const fr = {
   machine: {
     price: (cost: number) => `Machine, ${cost} crédits`,
     install: (cost: number) => `Installer la machine, ${cost} crédits`,
-    optimize: 'Machine optimale aléatoire',
+    optimize: (cost: number) => `Machine optimale aléatoire (${cost} T.)`,
   },
 
   tracks: {
@@ -71,10 +71,11 @@ export const fr = {
       head: 'Tête de lecture',
       power: 'Puissance',
       fordism: 'Fordisme',
+      opti: 'Optimisation',
       deleg: 'Déléguer',
       agent: 'Agent',
       sonde: 'Sonde',
-      soin: 'Attention',
+      soin: 'Token',
       charte: 'Charte',
       renon: 'Renoncer',
     },
@@ -91,10 +92,11 @@ export const fr = {
       head: 'Aucun gain, la machine joue de la musique.',
       power: (factor: string) => `Les actions de la machine rapportent ${factor}.`,
       fordism: 'Répéter la même action sur une piste ne coûte plus rien.',
+      opti: 'Débloque la machine optimale aléatoire.',
       deleg: 'Des agents copient ta machine. Tu ne verras plus les vrais chiffres.',
       agent: 'Reproduit ta machine ailleurs, tant qu’il reste appliqué.',
       sonde: 'Réduit l’erreur sur le coffre et sur les gains constatés.',
-      soin: (faster: string) => `+1 en réserve, et elle revient ${faster} plus vite.`,
+      soin: (faster: string) => `+1 en réserve, et il revient ${faster} plus vite.`,
       charte: (slower: string) => `Les agents dérivent ${slower} moins vite.`,
       renon: 'La machine n’a plus vraiment besoin de toi.',
     },
@@ -107,7 +109,7 @@ export const fr = {
     names: {
       col: 'Les couleurs',
       heat: 'La jauge de chaleur',
-      pads: 'Tes mains',
+      pads: 'Aucune action au clic de souris',
       rec: 'La machine',
       num: 'Les chiffres',
       shop: 'Les améliorations',
@@ -124,21 +126,23 @@ export const fr = {
     },
   },
 
+  tokens: 'Tokens',
+
+  lost: { title: 'Signal perdu', subtitle: 'vous n’avez plus la main' },
+
   agents: {
     title: 'Agents',
     /** Dans l'ordre d'arrivée. */
     names: ['Nora', 'Ilias', 'Maud', 'Sacha', 'Inès', 'Basile', 'Lou', 'Anton'],
-    attention: 'Attention',
-    attentionLeft: (left: number, max: number) => `${left} sur ${max}`,
     claimed: 'Annoncé',
     measured: 'Constaté',
     perSecond: (rate: string) => `${rate} / s`,
     autonomy: (level: string, gains: string, drift: string) => `Autonomie ${level} : gains ${gains}, dérive ${drift}`,
     verified: (efficiency: string) => `Vérifié : ${efficiency}`,
     claims: (efficiency: string) => `Annonce : ${efficiency}`,
-    check: (cost: number) => `Vérifier (${cost} A.)`,
-    fix: (cost: number) => `Recadrer (${cost} A.)`,
-    spread: (cost: number, from: string, to: string) => `Diffuser ma machine actuelle (${cost} A.) : ${from} → ${to} / s`,
+    check: (cost: number) => `Vérifier (${cost} T.)`,
+    fix: (cost: number) => `Recadrer (${cost} T.)`,
+    spread: (cost: number, from: string, to: string) => `Diffuser ma machine actuelle (${cost} T.) : ${from} → ${to} / s`,
   },
 
   end: {
@@ -201,6 +205,7 @@ export const fr = {
     normalSpeed: 'Vitesse ×1',
     goToAct: (act: number) => `Aller à l’acte ${act}`,
     giveNext: 'Acheter le prochain renoncement',
+    goToEnd: 'Écran de fin',
     testPurchase: (level: number) => `Test achat ${level}`,
     erase: 'Tout effacer',
     confirmErase: 'Confirmer l’effacement',

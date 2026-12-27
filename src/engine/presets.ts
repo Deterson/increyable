@@ -10,9 +10,9 @@ function settle(S: GameState): void {
   for (let i = 0; i < JUMP.settle / DT; i++) tick(S, DT)
 }
 
-/** Outil de test : fait le prochain renoncement de la liste, sans le payer. */
+/** Outil de test : fait le prochain renoncement de la liste, sans le payer. Le clic attend la fin. */
 export function giveNext(S: GameState): Result {
-  const k = GIVE_KEYS.find((g) => !gone(S, g))
+  const k = GIVE_KEYS.find((g) => g !== 'pads' && !gone(S, g)) ?? GIVE_KEYS.find((g) => !gone(S, g))
   if (S.act < 3 || !k) return { ok: false, events: [] }
   const cr = S.cr
   S.cr = giveCost(S)
@@ -20,6 +20,14 @@ export function giveNext(S: GameState): Result {
   const r = giveUp(S, k)
   S.cr = cr
   return r
+}
+
+/** Outil de test : la partie au moment de l'écran de fin, tous les renoncements faits. */
+export function jumpToEnd(seed: number): GameState {
+  const S = jumpTo(3, seed)
+  // Le clic en dernier : c'est le seul ordre qui mène jusque-là.
+  S.gave = [...GIVE_KEYS.filter((k) => k !== 'pads'), 'pads']
+  return S
 }
 
 /** Partie déjà avancée à l'acte 2 ou 3, pour tester sans tout rejouer. */

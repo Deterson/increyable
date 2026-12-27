@@ -110,7 +110,7 @@ function reveal(S: GameState): void {
 
 /** Fait avancer le jeu de dt secondes. */
 export function tick(S: GameState, dt: number): GameEvent[] {
-  if (S.over || dt <= 0) return []
+  if (S.over || S.lost || dt <= 0) return []
   const ev: GameEvent[] = []
   S.t += dt
   S.heat *= Math.exp(-CFG.passive * dt)
@@ -134,7 +134,7 @@ export function tick(S: GameState, dt: number): GameEvent[] {
     doStep(S, ev)
   }
   if (S.act >= 2) {
-    S.att = Math.min(CFG.attMax + lv(S, 'soin'), S.att + dt / (CFG.attEvery * Math.pow(CFG.factor.soin, lv(S, 'soin'))))
+    S.tokens = Math.min(CFG.tokenMax + lv(S, 'soin'), S.tokens + dt / (CFG.tokenEvery * Math.pow(CFG.factor.soin, lv(S, 'soin'))))
     const dr = drift(S)
     const base = agentBase(S)
     for (const g of S.agents) {
@@ -159,7 +159,7 @@ export function tick(S: GameState, dt: number): GameEvent[] {
 
 /** Geste du joueur. */
 export function press(S: GameState, k: Action): Result {
-  if (S.jam || S.over || gone(S, 'pads') || (k === 'cool' && !S.flags.cool)) return NO
+  if (S.jam || S.over || S.lost || gone(S, 'pads') || (k === 'cool' && !S.flags.cool)) return NO
   const ev: GameEvent[] = []
   S.hands++
   fire(S, k, 1, ev)
@@ -169,7 +169,7 @@ export function press(S: GameState, k: Action): Result {
 /** Pose une action sur une case, ou passe à la suivante. Vider demande la Suppression de case. */
 export function cycle(S: GameState, i: number, s: number): Result {
   const t = S.tracks[i]
-  if (gone(S, 'rec') || !t) return NO
+  if (S.lost || gone(S, 'rec') || !t) return NO
   const actions = ORDER.filter((k) => k !== 'cool' || S.flags.cool)
   const seq: Cell[] = lv(S, 'erase') ? [null, ...actions] : [...actions]
   const current = t[s] ?? null
@@ -181,7 +181,7 @@ export function cycle(S: GameState, i: number, s: number): Result {
 /** Suppression de case : vide une case d'un coup. */
 export function clear(S: GameState, i: number, s: number): Result {
   const t = S.tracks[i]
-  if (!lv(S, 'erase') || gone(S, 'rec') || !t?.[s]) return NO
+  if (S.lost || !lv(S, 'erase') || gone(S, 'rec') || !t?.[s]) return NO
   t[s] = null
   return done([{ type: 'edit' }])
 }
@@ -194,11 +194,13 @@ export function avail(S: GameState, k: BuyKey): boolean {
   if (k === 'power' && S.act > 1) return false
   if (k === 'deleg' && S.tracks.length < CFG.delegTracks) return false
   if (k === 'renon' && S.agents.length < CFG.renonAgents) return false
+  // La machine optimale s'appuie sur le Fordisme, et se paie en tokens, qui viennent avec les agents.
+  if (k === 'opti' && (!S.agents.length || !lv(S, 'fordism'))) return false
   return true
 }
 
 export function buy(S: GameState, k: BuyKey): Result {
-  if (!avail(S, k) || S.lock > 0) return NO
+  if (S.lost || !avail(S, k) || S.lock > 0) return NO
   const ev: GameEvent[] = []
   const c = cost(S, k)
   if (k === 'agent' && !(S.bp > 0)) {
@@ -241,7 +243,7 @@ export function buy(S: GameState, k: BuyKey): Result {
 }
 
 export function giveUp(S: GameState, k: GiveKey): Result {
-  if (S.act < 3 || gone(S, k) || S.lock > 0) return NO
+  if (S.lost || S.act < 3 || gone(S, k) || S.lock > 0) return NO
   const c = giveCost(S)
   if (S.cr < c) {
     S.lock = CFG.lock
@@ -249,14 +251,16 @@ export function giveUp(S: GameState, k: GiveKey): Result {
   }
   S.cr -= c
   S.gave.push(k)
+  // Sans clic, plus moyen de renoncer au reste : seul le tout dernier renoncement peut être celui-là.
+  if (k === 'pads' && S.gave.length < GIVE_KEYS.length) S.lost = true
   return done([{ type: 'give', key: k }])
 }
 
 /** Vérifier : révèle un moment la vraie efficacité d'un agent. */
 export function check(S: GameState, i: number): Result {
   const g = S.agents[i]
-  if (!g || S.att < CFG.attCost.check) return NO
-  S.att -= CFG.attCost.check
+  if (S.lost || !g || S.tokens < CFG.tokenCost.check) return NO
+  S.tokens -= CFG.tokenCost.check
   g.kn = CFG.known.check
   g.low = g.e
   return done([{ type: 'check', agent: i }])
@@ -265,8 +269,8 @@ export function check(S: GameState, i: number): Result {
 /** Recadrer : remet l'agent à 100 %. */
 export function fix(S: GameState, i: number): Result {
   const g = S.agents[i]
-  if (!g || S.att < CFG.attCost.fix) return NO
-  S.att -= CFG.attCost.fix
+  if (S.lost || !g || S.tokens < CFG.tokenCost.fix) return NO
+  S.tokens -= CFG.tokenCost.fix
   const was = g.e
   g.e = 1
   g.low = 1
@@ -276,8 +280,8 @@ export function fix(S: GameState, i: number): Result {
 
 /** Diffuser : les agents copient la machine actuelle. */
 export function spread(S: GameState): Result {
-  if (S.att < CFG.attCost.spread || S.act < 2) return NO
-  S.att -= CFG.attCost.spread
+  if (S.lost || S.tokens < CFG.tokenCost.spread || S.act < 2) return NO
+  S.tokens -= CFG.tokenCost.spread
   S.bp = bpNow(S)
   return done([{ type: 'spread' }])
 }

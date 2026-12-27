@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CFG, agentBase, bpNow, err, lv, said } from '../../engine/index.ts'
+import { CFG, agentBase, bpNow, err, said } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { fmt, pct, times } from '../format.ts'
 import { t } from '../i18n/index.ts'
@@ -14,7 +14,6 @@ const facts = computed(() => {
   const a = s.auto / 100
   const driftTimes = (CFG.driftBase + CFG.driftAuto * a * a) / CFG.driftBase
   return {
-    attention: t.agents.attentionLeft(Math.floor(s.att), CFG.attMax + lv(s, 'soin')),
     said: fmt(s.agents.reduce((x, g) => x + said(g), 0) * u),
     seen: fmt(s.agents.reduce((x, g) => x + g.e, 0) * u * (1 + s.nz * err(s))),
     now: fmt(bpNow(s)),
@@ -47,7 +46,6 @@ const onAuto = (e: Event): void => game.setAuto(+(e.target as HTMLInputElement).
   <section :class="{ wide: S.act < 3 }">
     <h2>{{ t.agents.title }}</h2>
     <div class="facts">
-      <span>{{ t.agents.attention }} <b>{{ facts.attention }}</b></span>
       <span>{{ t.agents.claimed }} <b>{{ t.agents.perSecond(facts.said) }}</b></span>
       <span>{{ t.agents.measured }} <b>≈ {{ t.agents.perSecond(facts.seen) }}</b></span>
     </div>
@@ -65,12 +63,12 @@ const onAuto = (e: Event): void => game.setAuto(+(e.target as HTMLInputElement).
             </div>
           </Transition>
         </div>
-        <button :disabled="S.att < CFG.attCost.check" @click="game.check(a.i)">{{ t.agents.check(CFG.attCost.check) }}</button>
-        <button :disabled="S.att < CFG.attCost.fix" @click="game.fix(a.i)">{{ t.agents.fix(CFG.attCost.fix) }}</button>
+        <button :disabled="S.tokens < CFG.tokenCost.check" @click="game.check(a.i)">{{ t.agents.check(CFG.tokenCost.check) }}</button>
+        <button :disabled="S.tokens < CFG.tokenCost.fix" @click="game.fix(a.i)">{{ t.agents.fix(CFG.tokenCost.fix) }}</button>
       </div>
     </div>
-    <button class="ghost dif" :disabled="S.att < CFG.attCost.spread" @click="game.spread()">
-      {{ t.agents.spread(CFG.attCost.spread, facts.base, facts.now) }}
+    <button class="ghost dif" :disabled="S.tokens < CFG.tokenCost.spread" @click="game.spread()">
+      {{ t.agents.spread(CFG.tokenCost.spread, facts.base, facts.now) }}
     </button>
   </section>
 </template>

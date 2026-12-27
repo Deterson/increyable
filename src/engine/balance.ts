@@ -51,9 +51,9 @@ export const CFG = {
   giveGrow: 3.5,
   /** Croissance propre de l'acte 3, par renoncement et par seconde. */
   run: 0.0018,
-  attMax: 4,
-  attEvery: 9,
-  attCost: { check: 1, fix: 2, spread: 2 },
+  tokenMax: 4,
+  tokenEvery: 9,
+  tokenCost: { check: 1, fix: 2, spread: 2, optimize: 2 },
   /** Secondes pendant lesquelles la vraie efficacité reste affichée. */
   known: { check: 12, fix: 3 },
   /** Dérive de base, par seconde. */
@@ -111,6 +111,7 @@ export const UPGRADES: Record<UpgradeKey, UpgradeDef> = {
   head: { base: 100, growth: 1, max: 1 },
   power: { base: 150, growth: 6, max: 3 },
   fordism: { base: 500, growth: 1, max: 1 },
+  opti: { base: 5000, growth: 1, max: 1, act: 2 },
   deleg: { base: CFG.delegCost, growth: 1, max: 1, pivot: true },
   agent: { base: 3000, growth: 2.2, max: 8, act: 2 },
   sonde: { base: 6000, growth: 4, max: 3, act: 2 },

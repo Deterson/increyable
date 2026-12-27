@@ -9,9 +9,9 @@ import type { Action, GameState, Result, Track } from './types.ts'
 /** Placements tirés pour trouver une mélodie qui tienne la chaleur. */
 const DRAWS = 40
 
-/** Débloquée par le Fordisme, qui rend la place des actions indifférente, tant que la machine se modifie. */
+/** Débloquée par son amélioration, tant que la machine se modifie. Chaque usage coûte des tokens. */
 export const canOptimize = (S: GameState): boolean =>
-  lv(S, 'fordism') > 0 && S.tracks.length > 0 && !gone(S, 'rec') && !S.over
+  lv(S, 'opti') > 0 && S.tracks.length > 0 && !gone(S, 'rec') && !S.over && !S.lost
 
 /** Les actions de chaque temps de la boucle, toutes pistes confondues, dans l'ordre où elles jouent. */
 type Beats = Action[][]
@@ -244,7 +244,7 @@ export function bestMix(S: GameState): Mix | null {
  * Les tirages qui surchaufferaient sont écartés.
  */
 export function optimize(S: GameState): Result {
-  if (!canOptimize(S)) return { ok: false, events: [] }
+  if (!canOptimize(S) || S.tokens < CFG.tokenCost.optimize) return { ok: false, events: [] }
   const mix = bestMix(S)
   if (!mix) return { ok: false, events: [] }
   const n = S.tracks.length
@@ -265,5 +265,6 @@ export function optimize(S: GameState): Result {
     }
   }
   S.tracks = chosen
+  S.tokens -= CFG.tokenCost.optimize
   return { ok: true, events: [{ type: 'edit' }] }
 }

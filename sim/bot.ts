@@ -42,7 +42,7 @@ const DT = 0.05
 const LIMIT = 5400
 const POOL: Action[] = ['extract', 'shape', 'sell', 'extract', 'shape', 'cool']
 /** Ordre dans lequel le robot renonce. */
-const GIVE_ORDER: GiveKey[] = ['col', 'num', 'heat', 'pads', 'rec', 'shop', 'rep']
+const GIVE_ORDER: GiveKey[] = ['col', 'num', 'heat', 'rec', 'shop', 'rep', 'pads']
 const UPGRADE_KEYS = Object.keys(UPGRADES) as UpgradeKey[]
 
 export const fmt = (x: number): string => (x > 1e4 ? (x / 1e3).toFixed(0) + 'k' : x.toFixed(1))
@@ -124,10 +124,10 @@ export function playGame(layout: Layout, seed: number): Report {
 
     // Il surveille ses agents tant qu'il en a.
     if (S.act > 1 && !gone(S, 'rep')) {
-      if (S.t - spreadAt > 60 && S.att >= 2 && bpNow(S) > S.bp * 1.15) {
+      if (S.t - spreadAt > 60 && S.tokens >= 2 && bpNow(S) > S.bp * 1.15) {
         spread(S)
         spreadAt = S.t
-      } else if (S.att >= 2) {
+      } else if (S.tokens >= 2) {
         const i = S.agents.map((g) => g.e).reduce((m, e, j, a) => (e < a[m]! ? j : m), 0)
         if (S.agents[i] && S.agents[i]!.e < 0.8) fix(S, i)
       }

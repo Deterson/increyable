@@ -223,6 +223,12 @@ button:disabled {
   .side .goal {
     margin-top: 6px;
   }
+  .side .tokens {
+    margin-top: 2px;
+  }
+  .side .tokens b {
+    font-size: 24px;
+  }
   .side .goal i {
     margin-top: 4px;
   }
@@ -230,6 +236,40 @@ button:disabled {
     margin-top: 4px;
     line-height: 1.35;
   }
+}
+
+.tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  margin-top: 10px;
+  font-weight: 600;
+}
+
+.tokens b {
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-inline-start: auto;
+}
+
+.pips i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  /* La recharge monte dans la pastille, plus pâle tant qu'elle n'est pas pleine. */
+  background: linear-gradient(to top, color-mix(in oklab, var(--accent) 45%, transparent) var(--fill), transparent var(--fill));
+}
+
+.pips i.full {
+  background: var(--accent);
 }
 
 .goal {
@@ -466,6 +506,10 @@ button:disabled {
   font-weight: 600;
 }
 
+.optimize:disabled {
+  opacity: 0.45;
+}
+
 .buyrec.ok {
   background: #fff;
   color: #0a2b2d;
@@ -674,7 +718,82 @@ button:disabled {
   margin-top: 12px;
 }
 
+/* Partie perdue */
+
+.dead {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.side.lost > :not(.settings) {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.lost.side {
+  z-index: 21;
+}
+
+div.lost {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 16px;
+  pointer-events: none;
+  text-shadow: 0 2px 24px var(--bg), 0 0 8px var(--bg);
+}
+
+div.lost .big {
+  font-size: clamp(44px, 11vw, 112px);
+  font-weight: 900;
+}
+
+div.lost p:last-child {
+  font-size: clamp(18px, 3.5vw, 28px);
+  margin-top: 10px;
+}
+
+.alert {
+  color: #ff9d2e;
+  border-color: #ff9d2e;
+  animation: alert 1.6s ease-in-out infinite;
+}
+
+@keyframes alert {
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 12px #ff9d2e;
+  }
+}
+
 /* Fin */
+
+/* Un bleu qui s'enfonce vers le noir en une minute. Ce n'est pas un mouvement : il reste, même animations réduites. */
+html.abyss,
+html.abyss body {
+  color-scheme: dark;
+}
+
+html.abyss body {
+  background: #01060a;
+  animation: abyss 60s linear !important;
+}
+
+@keyframes abyss {
+  from {
+    background-color: #0c4a63;
+  }
+  to {
+    background-color: #01060a;
+  }
+}
+
+html.abyss .rack {
+  background: none;
+}
 
 .end {
   min-height: 60vh;

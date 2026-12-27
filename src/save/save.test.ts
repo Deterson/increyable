@@ -27,6 +27,14 @@ describe('sauvegarde', () => {
     expect(decode('{"version":1,"state":{"cr":"x","tracks":[]}}')).toBeNull()
   })
 
+  it('v6 : l’attention devient les tokens, et la partie n’est pas perdue', () => {
+    const { tokens: _tokens, lost: _lost, ...before } = jumpTo(2, 1)
+    const S = decode(JSON.stringify({ version: 5, state: { ...before, att: 1.5, gave: ['pads'] } }))!
+    expect(S.tokens).toBe(1.5)
+    expect(S.lost).toBe(false)
+    expect(S).not.toHaveProperty('att')
+  })
+
   it('refuse une version plus récente que la sienne', () => {
     const raw = JSON.stringify({ version: SAVE_VERSION + 1, state: jumpTo(2, 1) })
     expect(decode(raw)).toBeNull()

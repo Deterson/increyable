@@ -14,7 +14,7 @@ const S = game.state
 const GROUPS: { title: 'agents' | 'machine' | 'resources' | null; keys: UpgradeKey[] }[] = [
   { title: null, keys: ['deleg', 'renon'] },
   { title: 'agents', keys: ['agent', 'sonde', 'soin', 'charte'] },
-  { title: 'machine', keys: ['head', 'power', 'piste', 'cell', 'tempo', 'erase', 'fordism'] },
+  { title: 'machine', keys: ['head', 'power', 'piste', 'cell', 'tempo', 'erase', 'fordism', 'opti'] },
   { title: 'resources', keys: ['ext', 'fac', 'ven', 'qual', 'cool'] },
 ]
 

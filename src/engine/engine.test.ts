@@ -32,6 +32,7 @@ import {
   giveUp,
   nextGame,
   jumpTo,
+  jumpToEnd,
   nextRandom,
   powerMult,
   press,
@@ -58,15 +59,38 @@ const steps = (S: GameState, n: number): GameEvent[] => Array.from({ length: n }
 const fires = (ev: GameEvent[]) => ev.flatMap((e) => (e.type === 'fire' ? [e] : []))
 
 describe('outil de test : renoncement suivant', () => {
-  it('renonce dans l’ordre de la liste, sans toucher aux crédits, à l’acte 3 seulement', () => {
+  it('renonce dans l’ordre de la liste, le clic en dernier, sans toucher aux crédits, à l’acte 3 seulement', () => {
     expect(giveNext(jumpTo(2, 1)).ok).toBe(false)
     const S = jumpTo(3, 1)
     const cr = S.cr
-    for (const k of GIVE_KEYS) {
+    for (const k of [...GIVE_KEYS.filter((g) => g !== 'pads'), 'pads' as const]) {
       expect(giveNext(S).events).toEqual([{ type: 'give', key: k }])
       expect(S.cr).toBe(cr)
     }
     expect(giveNext(S).ok).toBe(false)
+    expect(S.lost).toBe(false)
+  })
+})
+
+describe('renoncer au clic', () => {
+  it('avant tout le reste, la partie est perdue : le temps s’arrête et plus rien ne répond', () => {
+    const S = jumpTo(3, 1)
+    S.cr = 1e12
+    expect(giveUp(S, 'pads').ok).toBe(true)
+    expect(S.lost).toBe(true)
+    const t = S.t
+    expect(tick(S, 5)).toEqual([])
+    expect(S.t).toBe(t)
+    S.tokens = 4
+    const commands = [press(S, 'sell'), buy(S, 'ext'), giveUp(S, 'col'), cycle(S, 0, 0), clear(S, 0, 0), check(S, 0), fix(S, 0), spread(S), optimize(S)]
+    expect(commands.map((r) => r.ok)).toEqual(commands.map(() => false))
+  })
+
+  it('en dernier, la partie va jusqu’à sa fin', () => {
+    const S = jumpToEnd(1)
+    expect(S.gave).toHaveLength(GIVE_KEYS.length)
+    expect(S.lost).toBe(false)
+    expect(silenceNext(S).ok).toBe(true)
   })
 })
 
@@ -513,7 +537,7 @@ describe('Puissance', () => {
 describe('machine optimale aléatoire', () => {
   const ready = (ups: GameState['ups'] = {}) => {
     const S = fresh(5)
-    S.ups = { piste: 2, cell: 4, ext: 6, fac: 6, ven: 6, qual: 4, cool: 3, fordism: 1, head: 1, ...ups }
+    S.ups = { piste: 2, cell: 4, ext: 6, fac: 6, ven: 6, qual: 4, cool: 3, fordism: 1, opti: 1, head: 1, ...ups }
     S.flags.cool = true
     S.tracks = [emptyTrack(), emptyTrack(), emptyTrack()]
     return S
@@ -533,11 +557,11 @@ describe('machine optimale aléatoire', () => {
     return S
   }
 
-  it('demande le Fordisme et une machine qu’on peut encore modifier', () => {
-    const S = ready({ fordism: 0 })
+  it('demande son amélioration et une machine qu’on peut encore modifier', () => {
+    const S = ready({ opti: 0 })
     expect(canOptimize(S)).toBe(false)
     expect(optimize(S).ok).toBe(false)
-    S.ups.fordism = 1
+    S.ups.opti = 1
     expect(canOptimize(S)).toBe(true)
     S.gave = ['rec']
     expect(optimize(S).ok).toBe(false)
@@ -575,6 +599,28 @@ describe('machine optimale aléatoire', () => {
     const before = S.total
     run(S, 10)
     expect((S.total - before) / 10 / forecast(S, S.tracks).money).toBeCloseTo(1, 2)
+  })
+
+  it('coûte 2 tokens, et ne fait rien sans eux', () => {
+    const S = ready()
+    S.tokens = 3
+    expect(optimize(S).ok).toBe(true)
+    expect(S.tokens).toBe(1)
+    const tracks = JSON.stringify(S.tracks)
+    expect(optimize(S).ok).toBe(false)
+    expect(JSON.stringify(S.tracks)).toBe(tracks)
+  })
+
+  it('son amélioration s’obtient après le Fordisme et le premier agent', () => {
+    const S = jumpTo(2, 1)
+    S.ups.fordism = 1
+    expect(avail(S, 'opti')).toBe(false)
+    S.bp = 100
+    S.cr = 1e6
+    expect(buy(S, 'agent').ok).toBe(true)
+    expect(avail(S, 'opti')).toBe(true)
+    S.ups.fordism = 0
+    expect(avail(S, 'opti')).toBe(false)
   })
 
   it('change de mélodie à chaque fois, avec le même dosage', () => {
@@ -737,7 +783,7 @@ describe('acte 2 : les agents', () => {
     expect(g.low).toBe(1)
     for (let i = 0; i < 400; i++) tick(S, 0.05)
     expect(g.low).toBeLessThan(g.e)
-    S.att = 10
+    S.tokens = 10
     check(S, 0)
     expect(g.low).toBe(g.e)
     tick(S, 1)
@@ -775,24 +821,24 @@ describe('acte 2 : les agents', () => {
 
   it('l’attention revient peu à peu et plafonne', () => {
     const S = jumpTo(2, 1)
-    S.att = 0
-    tick(S, CFG.attEvery)
-    expect(S.att).toBeCloseTo(1)
+    S.tokens = 0
+    tick(S, CFG.tokenEvery)
+    expect(S.tokens).toBeCloseTo(1)
     tick(S, 1000)
-    expect(S.att).toBe(CFG.attMax)
+    expect(S.tokens).toBe(CFG.tokenMax)
     S.ups.soin = 2
     tick(S, 1000)
-    expect(S.att).toBe(CFG.attMax + 2)
+    expect(S.tokens).toBe(CFG.tokenMax + 2)
   })
 
   it('Vérifier révèle la vraie efficacité et coûte 1', () => {
     const S = jumpTo(2, 1)
     S.cr = 1e6
     buy(S, 'agent')
-    const att = S.att
+    const att = S.tokens
     const r = check(S, 0)
     expect(r.events).toEqual([{ type: 'check', agent: 0 }])
-    expect(S.att).toBe(att - 1)
+    expect(S.tokens).toBe(att - 1)
     expect(S.agents[0]!.kn).toBe(CFG.known.check)
     tick(S, CFG.known.check + 1)
     expect(S.agents[0]!.kn).toBe(0)
@@ -803,33 +849,33 @@ describe('acte 2 : les agents', () => {
     S.cr = 1e6
     buy(S, 'agent')
     S.agents[0]!.e = 0.4
-    const att = S.att
+    const att = S.tokens
     const r = fix(S, 0)
     expect(r.events).toEqual([{ type: 'fix', agent: 0, was: 0.4 }])
     expect(S.agents[0]!.e).toBe(1)
-    expect(S.att).toBe(att - 2)
+    expect(S.tokens).toBe(att - 2)
   })
 
   it('sans attention, rien ne se passe', () => {
     const S = jumpTo(2, 1)
     S.cr = 1e6
     buy(S, 'agent')
-    S.att = 0.5
+    S.tokens = 0.5
     expect(check(S, 0).ok).toBe(false)
     expect(fix(S, 0).ok).toBe(false)
     expect(spread(S).ok).toBe(false)
-    S.att = 5
+    S.tokens = 5
     expect(check(S, 9).ok).toBe(false)
   })
 
   it('Diffuser met à jour le gain copié par les agents', () => {
     const S = jumpTo(2, 1)
     S.bp = 1
-    S.att = 5
+    S.tokens = 5
     const r = spread(S)
     expect(r.ok).toBe(true)
     expect(S.bp).toBeCloseTo(bpNow(S))
-    expect(S.att).toBe(5 - CFG.attCost.spread)
+    expect(S.tokens).toBe(5 - CFG.tokenCost.spread)
   })
 
   it('le montant des crédits devient une estimation, réduite par les Sondes', () => {

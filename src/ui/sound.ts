@@ -46,6 +46,12 @@ export const ECHO_SPACING = 3 / 4
 /** Coupure du passe-bas des échos, en Hz : plus c'est bas, plus ils sont sourds. */
 export const ECHO_LOWPASS = 1200
 
+/**
+ * Le passe-bas de tout le son, en Hz. Il est grand ouvert, sauf à l'écran de fin : il se ferme alors en
+ * une minute, comme sous l'océan, et se rouvre en une seconde.
+ */
+export const DEEP = { surface: 20000, floor: 180, sink: 60, rise: 1 }
+
 /** La gamme de do majeur, en demi-tons depuis le do. */
 const MAJOR = [0, 2, 4, 5, 7, 9, 11]
 
@@ -98,6 +104,9 @@ export const LAST_DEGREE = 29
 export const purchaseVibrato = (degree: number): Tone['vibrato'] =>
   degree ? { rate: 6, depth: 45 * Math.min(1, degree / LAST_DEGREE) } : undefined
 
+/** Volume d'un son d'achat, par rapport à une note. */
+const PURCHASE_VOLUME = 1.25
+
 /** Durée d'un son d'achat selon l'acte, en secondes. */
 export const PURCHASE_LENGTH: Record<1 | 2 | 3, number> = { 1: 0.3, 2: 0.6, 3: 1 }
 
@@ -108,7 +117,7 @@ export function strumNotes(act: 1 | 2 | 3, loop: number): number[] {
 }
 
 /** Accord d'un renoncement : durée au premier et au dernier, en secondes, et volume d'une note. */
-export const STRUM = { first: 0.4, last: 9, volume: 0.045 }
+export const STRUM = { first: 0.4, last: 9, volume: 0.065 }
 
 /** Durée de l'accord du `count`-ième renoncement : très court au début, de plus en plus long. */
 export const strumLength = (count: number): number =>
@@ -135,10 +144,10 @@ export interface Voice {
 
 /**
  * La note et ses échos en triolet, `beat` étant la durée d’une case.
- * Aucun écho avant l'acte 3, un à son début, un de plus par renoncement.
+ * Aucun écho avant l'acte 3, un à son début, un de plus par renoncement. `times` les multiplie.
  */
-export function voices(act: 1 | 2 | 3, renounced: number, beat: number): Voice[] {
-  const echoes = act === 3 ? 1 + renounced : 0
+export function voices(act: 1 | 2 | 3, renounced: number, beat: number, times = 1): Voice[] {
+  const echoes = act === 3 ? (1 + renounced) * times : 0
   return Array.from({ length: 1 + echoes }, (_, i) => ({
     delay: i * beat * ECHO_SPACING,
     level: ECHO_FADE ** i,
@@ -160,6 +169,10 @@ export interface Tone {
   vibrato?: { rate: number; depth: number }
   /** Volume d'une octave au-dessus. */
   octave?: number
+  /** Écart, en centièmes de demi-ton, de deux voix à l'unisson qui remplacent la note. À l'acte 3 seulement. */
+  unison?: number
+  /** Place entre les oreilles, de -1 (gauche) à 1 (droite). */
+  pan?: number
   /** Durée en secondes, pour les sons hors des pistes. */
   length?: number
   /** Tenue puis extinction, en cases. Sans elles, le son s'éteint tout de suite. */
@@ -168,12 +181,15 @@ export interface Tone {
 
 /** Une entrée par piste, dans l'ordre, à partir de l'acte 2. Une note jouée à la main sonne comme la première. */
 export const TRACK_TONES: Tone[] = [
-  { detune: 0, wave: 'sine', volume: 1.25 },
+  { detune: 3, wave: 'triangle', volume: 0.35, hold: { sustain: 1, release: 1 } },
   { detune: 6, wave: 'triangle', volume: 1, vibrato: { rate: 7, depth: 25 }, octave: 0.75 },
   // Une onde carrée paraît bien plus forte qu'un sinus.
   { detune: -6, wave: 'square', volume: 0.4, lowpass: 900 },
-  { detune: 3, wave: 'triangle', volume: 0.5, hold: { sustain: 1, release: 1 } },
+  { detune: 0, wave: 'sine', volume: 1.25, unison: 12 },
 ]
+
+/** Place de chaque piste à partir de l'acte 2. */
+export const TRACK_PANS = [-0.5, -0.25, 0.25, 0.5]
 
 /** Montée de toutes les notes, en secondes. */
 export const ATTACK = 0.008
@@ -187,8 +203,12 @@ export function envelope(tone: Tone, mult: number, beat: number): { fall: number
   return { fall: tone.hold.sustain * beat, end: (tone.hold.sustain + tone.hold.release) * beat }
 }
 
-/** À l'acte 1, toutes les pistes sonnent comme la première. */
-export const toneOf = (act: 1 | 2 | 3, track?: number): Tone => TRACK_TONES[act > 1 ? (track ?? 0) : 0] ?? TRACK_TONES[0]!
+/** Le son d'une piste, ou d'un geste à la main. À l'acte 1, toutes sonnent comme la première, au centre. */
+export function toneOf(act: 1 | 2 | 3, track?: number): Tone {
+  const { unison, ...tone } = TRACK_TONES[act > 1 ? (track ?? 0) : 0] ?? TRACK_TONES[0]!
+  const pan = act > 1 && track !== undefined ? (TRACK_PANS[track] ?? 0) : 0
+  return { ...tone, pan, ...(act === 3 && unison ? { unison } : {}) }
+}
 
 const PREF_KEY = 'increyable-son'
 const OLD_PREF_KEY = 'boucles-son'
@@ -197,11 +217,53 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
   // Actif, sauf si le joueur l'a coupé.
   const enabled = ref((storage?.getItem(PREF_KEY) ?? storage?.getItem(OLD_PREF_KEY)) !== 'off')
   let ac: AudioContext | null = null
+  /** Tout le son passe par ce passe-bas. */
+  let master: BiquadFilterNode | null = null
+  const panners = new Map<number, AudioNode>()
+  let deep = false
+
+  /** Amène le passe-bas vers sa position, à partir de là où il est. */
+  function glide(): void {
+    if (!ac || !master) return
+    const f = master.frequency
+    const now = ac.currentTime
+    const from = f.value
+    f.cancelScheduledValues(now)
+    f.setValueAtTime(from, now)
+    f.exponentialRampToValueAtTime(deep ? DEEP.floor : DEEP.surface, now + (deep ? DEEP.sink : DEEP.rise))
+  }
+
+  /** Plonge sous l'océan, ou remonte. */
+  function dive(on: boolean): void {
+    if (on === deep) return
+    deep = on
+    glide()
+  }
+
+  /** Où brancher un son placé à `pan`. */
+  function outlet(ctx: AudioContext, pan = 0): AudioNode {
+    if (!pan) return master!
+    let p = panners.get(pan)
+    if (!p) {
+      const panner = ctx.createStereoPanner()
+      panner.pan.value = pan
+      panner.connect(master!)
+      panners.set(pan, (p = panner))
+    }
+    return p
+  }
 
   /** Le navigateur n'autorise le son qu'après un geste du joueur : à appeler pendant ce geste. */
   function unlock(): void {
     if (!enabled.value) return
-    ac ??= new AudioContext()
+    if (!ac) {
+      ac = new AudioContext()
+      master = ac.createBiquadFilter()
+      master.type = 'lowpass'
+      master.frequency.value = DEEP.surface
+      master.connect(ac.destination)
+      if (deep) glide()
+    }
     if (ac.state === 'suspended') void ac.resume()
   }
 
@@ -243,7 +305,7 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
       filter.frequency.value = cutoff
       out = out.connect(filter)
     }
-    out.connect(g).connect(ctx.destination)
+    out.connect(g).connect(outlet(ctx, tone.pan))
     o.start(at)
     o.stop(at + end + 0.05)
   }
@@ -254,19 +316,21 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
     for (const { delay, level, lowpass } of echo) {
       const at = ac.currentTime + delay
       const peak = 0.09 * level * tone.volume
-      note(ac, tone.wave, freq, peak, at, mult, beat, tone, lowpass)
+      // À l'unisson, deux voix un peu désaccordées, chacune moins forte.
+      const spread = tone.unison ? [-tone.unison, tone.unison] : [0]
+      for (const d of spread) note(ac, tone.wave, freq, tone.unison ? peak * 0.6 : peak, at, mult, beat, { ...tone, detune: tone.detune + d }, lowpass)
       if (tone.octave) note(ac, 'sine', freq * 2, peak * tone.octave, at, mult, beat, tone, lowpass)
     }
   }
 
-  /** Son d'un achat d'amélioration. À l'acte 1, celui des pistes ; ensuite, une clochette. */
+  /** Son d'un achat d'amélioration. À l'acte 1, une sinusoïde ; ensuite, une clochette. */
   function purchase(degree: number, act: 1 | 2 | 3): void {
     if (!enabled.value || !ac) return
     const length = PURCHASE_LENGTH[act]
     const vibrato = purchaseVibrato(degree)
     for (const { freq, level, voice } of purchaseNotes(degree)) {
       const { wave, volume, lowpass } = SHEPARD_VOICES[voice]!
-      const peak = 0.09 * TRACK_TONES[0]!.volume * level * volume
+      const peak = 0.09 * PURCHASE_VOLUME * level * volume
       note(ac, wave, freq, peak, ac.currentTime, 1, 0, { detune: 0, wave, volume: 1, lowpass, vibrato, length })
       // La clochette tient à cette seconde sinusoïde, à trois fois la note pour rester juste.
       if (act > 1) note(ac, 'sine', freq * 3, peak * 0.3, ac.currentTime, 1, 0, { detune: 0, wave: 'sine', volume: 1, vibrato, length: length / 2 })
@@ -297,10 +361,10 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
     g.gain.linearRampToValueAtTime(volume, at + attack)
     g.gain.setValueAtTime(volume, at + length - release)
     g.gain.linearRampToValueAtTime(0, at + length)
-    o.connect(filter).connect(g).connect(ac.destination)
+    o.connect(filter).connect(g).connect(master!)
     o.start(at)
     o.stop(at + length)
   }
 
-  return { enabled, toggle, unlock, blip, purchase, strum, overheat }
+  return { enabled, toggle, unlock, blip, purchase, strum, overheat, dive }
 }

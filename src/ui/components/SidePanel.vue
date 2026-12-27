@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { err, gone, nextGoal, shown } from '../../engine/index.ts'
+import { CFG, canOptimize, err, gone, lv, nextGoal, shown } from '../../engine/index.ts'
 import { useGame } from '../game.ts'
 import { pct } from '../format.ts'
 import { goalText } from '../text.ts'
@@ -25,6 +25,16 @@ const unit = computed(() => {
   return e && !hidden.value ? t.credits.approximate(pct(e)) : t.credits.unit
 })
 
+/** Les tokens en réserve, tant qu'il reste de quoi les dépenser. */
+const tokens = computed(() => {
+  const s = S.value
+  if (s.act < 2 || (gone(s, 'rep') && !canOptimize(s))) return null
+  const left = Math.floor(s.tokens)
+  const max = CFG.tokenMax + lv(s, 'soin')
+  // La pastille en cours de recharge se remplit peu à peu.
+  return { left, max, pips: Array.from({ length: max }, (_, i) => Math.max(0, Math.min(1, s.tokens - i)) * 100) }
+})
+
 const goal = computed(() => {
   const s = S.value
   const width = gone(s, 'num') ? 0 : Math.min(100, (shown(s) / nextGoal(s).cost) * 100)
@@ -33,7 +43,7 @@ const goal = computed(() => {
 </script>
 
 <template>
-  <aside class="side">
+  <aside class="side" :class="{ lost: S.lost }">
     <div class="vault">
       <span class="big credits">
         <template v-if="hidden">…</template>
@@ -42,6 +52,13 @@ const goal = computed(() => {
       <span v-if="!hidden" class="rate"><Amount :value="rate" /> {{ t.credits.perSecond }}</span>
     </div>
     <div class="unit">{{ unit }}</div>
+    <div v-if="tokens" class="tokens">
+      <b class="big">{{ tokens.left }}</b>
+      <span>{{ t.tokens }}</span>
+      <div class="pips" aria-hidden="true">
+        <i v-for="(fill, i) in tokens.pips" :key="i" :class="{ full: fill === 100 }" :style="{ '--fill': fill + '%' }"></i>
+      </div>
+    </div>
     <div class="goal">
       <span>{{ goal.text }}</span>
       <i><b :style="{ width: goal.width + '%' }"></b></i>

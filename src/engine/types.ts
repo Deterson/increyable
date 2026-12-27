@@ -15,6 +15,7 @@ export type UpgradeKey =
   | 'head'
   | 'power'
   | 'fordism'
+  | 'opti'
   | 'deleg'
   | 'agent'
   | 'sonde'
@@ -72,7 +73,8 @@ export interface GameState {
   seen: Partial<Record<UpgradeKey, true>>
   act: 1 | 2 | 3
   agents: Agent[]
-  att: number
+  /** Tokens en réserve : ils paient les gestes sur les agents et la machine optimale. */
+  tokens: number
   /** Autonomie choisie, de 0 à 100. */
   auto: number
   /** Gain de base copié par les agents. */
@@ -91,6 +93,8 @@ export interface GameState {
   /** Secondes pendant lesquelles les achats sont bloqués. */
   lock: number
   over: boolean
+  /** Le joueur a renoncé au clic avant tout le reste : la partie est perdue. */
+  lost: boolean
   jams: number
   hands: number
   /** Gains accumulés pendant le tick en cours. */

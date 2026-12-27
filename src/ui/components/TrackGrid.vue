@@ -24,6 +24,11 @@ const rows = computed(() => {
 
 const rules = computed(() => rulesText(S.value))
 
+/** Clic droit maintenu : chaque case touchée ou survolée est vidée. */
+function erase(e: PointerEvent, track: number, at: number): void {
+  if (e.buttons & 2) game.clear(track, at)
+}
+
 function label(track: number, at: number, k: Cell): string {
   const content = !k ? t.tracks.empty : colorless.value ? t.tracks.hiddenAction : t.actions[k]
   return t.tracks.cell(track + 1, at + 1, content)
@@ -31,7 +36,7 @@ function label(track: number, at: number, k: Cell): string {
 </script>
 
 <template>
-  <div>
+  <div @contextmenu.prevent>
     <div v-for="r in rows" :key="r.i" class="row" :class="{ mute: colorless }">
       <div class="cells">
         <button
@@ -43,6 +48,8 @@ function label(track: number, at: number, k: Cell): string {
           :disabled="!editable"
           :aria-label="label(r.i, c.at, c.k)"
           @click="game.cycle(r.i, c.at)"
+          @pointerdown="erase($event, r.i, c.at)"
+          @pointerenter="erase($event, r.i, c.at)"
           @contextmenu.prevent="game.clear(r.i, c.at)"
         >
           <ActionGlyph v-if="c.k" :action="c.k" />

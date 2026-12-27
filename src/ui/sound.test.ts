@@ -32,24 +32,33 @@ describe('son des pistes', () => {
     expect(new Set(TRACK_TONES.map((t) => JSON.stringify(t))).size).toBe(4)
   })
 
-  it('pistes 1 à 3 : la même enveloppe', () => {
-    for (const tone of TRACK_TONES.slice(0, 3)) expect(envelope(tone, 2, 0.5)).toEqual(envelope(TRACK_TONES[0]!, 2, 0.5))
+  it('piste 1 : tenue d’une case, puis extinction d’une case, qui recouvre la note suivante', () => {
+    expect(envelope(TRACK_TONES[0]!, 1, 0.5)).toEqual({ fall: 0.5, end: 1 })
+    expect(envelope(TRACK_TONES[0]!, 4, 0.3)).toEqual({ fall: 0.3, end: 0.6 })
   })
 
-  it('piste 4 : tenue d’une case, puis extinction d’une case, qui recouvre la note suivante', () => {
-    expect(envelope(TRACK_TONES[3]!, 1, 0.5)).toEqual({ fall: 0.5, end: 1 })
-    expect(envelope(TRACK_TONES[3]!, 4, 0.3)).toEqual({ fall: 0.3, end: 0.6 })
+  it('pistes 2 à 4 : la même enveloppe, sans tenue', () => {
+    const short = envelope(TRACK_TONES[1]!, 1, 0.5)
+    expect(short.end).toBeCloseTo(0.3)
+    for (const tone of TRACK_TONES.slice(1)) expect(envelope(tone, 1, 0.5)).toEqual(short)
   })
 
-  it('à l’acte 1, toutes les pistes sonnent pareil', () => {
-    for (let track = 0; track < 4; track++) expect(toneOf(1, track)).toBe(TRACK_TONES[0])
+  it('à l’acte 1, toutes les pistes sonnent pareil, au centre', () => {
+    for (let track = 0; track < 4; track++) expect(toneOf(1, track)).toEqual({ ...TRACK_TONES[0], pan: 0 })
   })
 
-  it('dès l’acte 2, chacune a son son, et un geste à la main sonne comme la première', () => {
+  it('dès l’acte 2, chacune a son son et sa place, et un geste à la main sonne comme la première, au centre', () => {
     for (const act of [2, 3] as const) {
-      expect(toneOf(act)).toBe(TRACK_TONES[0])
-      expect(toneOf(act, 2)).toBe(TRACK_TONES[2])
+      expect(toneOf(act)).toEqual({ ...TRACK_TONES[0], pan: 0 })
+      expect([0, 1, 2, 3].map((i) => toneOf(act, i).pan)).toEqual([-0.5, -0.25, 0.25, 0.5])
+      expect(toneOf(act, 2).wave).toBe('square')
     }
+  })
+
+  it('la piste 4 passe à l’unisson à l’acte 3', () => {
+    expect(toneOf(2, 3).unison).toBeUndefined()
+    expect(toneOf(3, 3).unison).toBe(12)
+    expect([0, 1, 2].map((i) => toneOf(3, i).unison)).toEqual([undefined, undefined, undefined])
   })
 })
 
@@ -97,7 +106,7 @@ describe('son d’un achat', () => {
     expect(purchaseVibrato(0)).toBeUndefined()
     for (let d = 2; d <= 29; d++) expect(purchaseVibrato(d)!.depth).toBeGreaterThan(purchaseVibrato(d - 1)!.depth)
     expect(purchaseVibrato(29)!.depth).toBe(45)
-    expect(PURCHASE_LENGTH).toEqual({ 1: envelope(TRACK_TONES[0]!, 1, 0.5).end, 2: 0.6, 3: 1 })
+    expect(PURCHASE_LENGTH).toEqual({ 1: 0.3, 2: 0.6, 3: 1 })
   })
 })
 
@@ -146,6 +155,11 @@ describe('échos en triolet', () => {
 
   it('un écho au début de l’acte 3, un de plus à chaque renoncement', () => {
     for (let renounced = 0; renounced <= 7; renounced++) expect(voices(3, renounced, 0.5)).toHaveLength(2 + renounced)
+  })
+
+  it('deux fois plus nombreux après « Arrêter »', () => {
+    expect(voices(3, 7, 0.5, 2)).toHaveLength(1 + 16)
+    expect(voices(2, 7, 0.5, 2)).toHaveLength(1)
   })
 
   it('espacés de trois quarts de case, de plus en plus faibles', () => {
