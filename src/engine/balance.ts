@@ -41,7 +41,7 @@ export const CFG = {
   /** Part du coût que les crédits doivent atteindre pour qu'une amélioration soit proposée. */
   reveal: 0.5,
   revealPivot: 0.25,
-  giveCost: 40e6,
+  giveCost: 400e6,
   /** Premier renoncement : multiple du coût de base. */
   giveFirst: 1.6,
   giveGrow: 3.5,
@@ -140,6 +140,6 @@ export const JUMP = {
   act3: {
     ups: { ext: 13, fac: 13, ven: 13, qual: 8, tempo: 4, cool: 5, sonde: 1, soin: 2, charte: 2, renon: 1 } as Partial<Record<UpgradeKey, number>>,
     agents: 6,
-    cr: 47e6,
+    cr: 470e6,
   },
 }

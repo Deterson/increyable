@@ -48,7 +48,7 @@ Des actions sur un même temps ne se gênent pas et ne se renforcent pas. L’am
 
 ## Acte 3 : les renoncements
 
-- Accessible avec 3 agents et 40 millions de crédits.
+- Accessible avec 3 agents et 400 millions de crédits.
 - Sept renoncements définitifs, dans l'ordre choisi par le joueur : couleurs, jauge de chaleur, mains, machine, chiffres, améliorations, agents. Chacun multiplie les gains, de ×1,5 à ×4. Chaque renoncement coûte 3,5 fois le précédent.
 - Les gains croissent aussi tout seuls, plus vite à chaque renoncement. Cela évite qu'un mauvais ordre bloque la fin de partie.
 - Au son, chaque note reçoit un écho en triolet (tous les trois quarts de case) à l’entrée dans l’acte 3, et un de plus à chaque renoncement (huit au dernier). Les gains n’en tiennent pas compte.
@@ -57,4 +57,4 @@ Des actions sur un même temps ne se gênent pas et ne se renforcent pas. L’am
 
 ## Rythme mesuré
 
-Par les robots de `sim/`, pas par des joueurs : environ 49 minutes avec des pistes en canon, 46 avec des pistes au hasard.
+Par les robots de `sim/`, pas par des joueurs : environ 37 minutes avec des pistes en canon, 40 avec des pistes au hasard.
