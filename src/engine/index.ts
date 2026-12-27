@@ -1,5 +1,6 @@
 export * from './balance.ts'
 export * from './engine.ts'
+export * from './optimize.ts'
 export * from './presets.ts'
 export * from './rng.ts'
 export * from './state.ts'

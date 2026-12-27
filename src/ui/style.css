@@ -462,6 +462,17 @@ button:disabled {
   font-weight: 600;
 }
 
+.optimize {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 2px solid #ffffff80;
+  background: none;
+  color: #fff;
+  font-weight: 600;
+}
+
 .buyrec.ok {
   background: #fff;
   color: #0a2b2d;

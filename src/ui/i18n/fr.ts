@@ -43,6 +43,7 @@ export const fr = {
   machine: {
     price: (cost: number) => `Machine, ${cost} crédits`,
     install: (cost: number) => `Installer la machine, ${cost} crédits`,
+    optimize: 'Machine optimale aléatoire',
   },
 
   tracks: {

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   CFG,
+  ORDER,
+  canOptimize,
+  optimize,
+  trial,
   GIVE_BOOST,
   GIVE_KEYS,
   JUMP,
@@ -504,6 +508,55 @@ describe('Puissance', () => {
     S.cr = 1e6
     for (let i = 0; i < 3; i++) expect(buy(S, 'power').ok).toBe(true)
     expect(avail(S, 'power')).toBe(false)
+  })
+})
+
+describe('machine optimale aléatoire', () => {
+  const ready = (ups: GameState['ups'] = {}) => {
+    const S = fresh(5)
+    S.ups = { piste: 2, cell: 4, ext: 6, fac: 6, ven: 6, qual: 4, cool: 3, fordism: 1, head: 1, ...ups }
+    S.flags.cool = true
+    S.tracks = [emptyTrack(), emptyTrack(), emptyTrack()]
+    return S
+  }
+  const count = (S: GameState, k: Action) => S.tracks.flat().filter((c) => c === k).length
+
+  it('demande le Fordisme et une machine qu’on peut encore modifier', () => {
+    const S = ready({ fordism: 0 })
+    expect(canOptimize(S)).toBe(false)
+    expect(optimize(S).ok).toBe(false)
+    S.ups.fordism = 1
+    expect(canOptimize(S)).toBe(true)
+    S.gave = ['rec']
+    expect(optimize(S).ok).toBe(false)
+  })
+
+  it('pose des actions qui rapportent sans jamais surchauffer, dans la limite des pistes', () => {
+    const S = ready()
+    expect(optimize(S).events).toEqual([{ type: 'edit' }])
+    for (const t of S.tracks) expect(t.filter(Boolean).length).toBeLessThanOrEqual(cap(S))
+    for (const k of ['extract', 'shape', 'sell'] as const) expect(count(S, k)).toBeGreaterThan(0)
+    expect(trial(S, S.tracks)).toBeGreaterThan(trial(S, canon(3, cap(S))))
+  })
+
+  it('change de mélodie à chaque fois, avec le même dosage', () => {
+    const S = ready()
+    optimize(S)
+    const first = JSON.stringify(S.tracks)
+    const mix = ORDER.map((k) => count(S, k))
+    optimize(S)
+    expect(JSON.stringify(S.tracks)).not.toBe(first)
+    expect(ORDER.map((k) => count(S, k))).toEqual(mix)
+  })
+
+  it('vend davantage quand Vente a du retard, et ne pose pas Refroidir verrouillée', () => {
+    const late = ready({ ext: 10, fac: 10 })
+    optimize(late)
+    expect(count(late, 'sell')).toBeGreaterThan(2 * count(late, 'extract'))
+    const locked = ready()
+    locked.flags.cool = false
+    optimize(locked)
+    expect(count(locked, 'cool')).toBe(0)
   })
 })
 

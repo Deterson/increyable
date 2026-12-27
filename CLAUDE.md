@@ -22,7 +22,7 @@ Vue 3, TypeScript strict, Vite. Vitest pour le moteur, Playwright pour quelques 
 
 Le moteur ne renvoie que des noms et des événements ; les textes français vivent côté interface.
 
-Usage du moteur : `fresh(graine)` crée la partie, `nextGame(S)` la suivante avec la même graine, `tick(S, dt)` la fait avancer, les commandes (`press`, `buy`, `giveUp`, `check`, `fix`, `spread`, `cycle`, `clear`, `silenceNext`) renvoient `{ ok, events }`. L'état est modifié en place. Le générateur aléatoire est dans l'état (`S.rng`).
+Usage du moteur : `fresh(graine)` crée la partie, `nextGame(S)` la suivante avec la même graine, `tick(S, dt)` la fait avancer, les commandes (`press`, `buy`, `optimize`, `giveUp`, `check`, `fix`, `spread`, `cycle`, `clear`, `silenceNext`) renvoient `{ ok, events }`. L'état est modifié en place. Le générateur aléatoire est dans l'état (`S.rng`).
 
 ## Règles de travail
 
