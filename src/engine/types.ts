@@ -13,6 +13,7 @@ export type UpgradeKey =
   | 'tempo'
   | 'erase'
   | 'head'
+  | 'power'
   | 'fordism'
   | 'deleg'
   | 'agent'

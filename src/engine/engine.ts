@@ -12,6 +12,7 @@ import {
   gone,
   hotYield,
   lv,
+  powerMult,
   price,
   shown,
   stepDur,
@@ -49,23 +50,26 @@ function overheat(S: GameState, ev: GameEvent[]): void {
 function fire(S: GameState, k: Action, mult: number, ev: GameEvent[], track?: number, later = false): void {
   const src = track === undefined ? 'hand' : 'track'
   const hm = hotYield(S)
+  // La Puissance fait compter plusieurs fois les actions de la machine, sans chauffer davantage.
+  const power = src === 'track' && k !== 'cool' ? powerMult(S) : 1
   const y = CFG.factor.yield
   let out = 0
   if (k === 'extract') {
-    out = CFG.ext * Math.pow(y, lv(S, 'ext')) * mult * hm
+    out = CFG.ext * Math.pow(y, lv(S, 'ext')) * mult * power * hm
     S.brut += out
   }
   if (k === 'shape') {
-    out = Math.min(S.brut, CFG.fac * Math.pow(y, lv(S, 'fac')) * mult * hm)
+    out = Math.min(S.brut, CFG.fac * Math.pow(y, lv(S, 'fac')) * mult * power * hm)
     S.brut -= out
     S.pieces += out
   }
   if (k === 'sell') {
-    const n = Math.min(S.pieces, CFG.ven * Math.pow(y, lv(S, 'ven')))
+    const n = Math.min(S.pieces, CFG.ven * Math.pow(y, lv(S, 'ven')) * power)
     const q = CFG.sens / Math.pow(y, lv(S, 'ven'))
-    const g = (price(S) * mult * hm * S.dem * (1 - Math.exp(-q * n))) / q
+    // Une vente puissante écoule plus de pièces sans faire chuter le prix davantage.
+    const g = (price(S) * mult * power * hm * S.dem * (1 - Math.exp((-q * n) / power))) / q
     S.pieces -= n
-    S.dem *= Math.exp(-q * n)
+    S.dem *= Math.exp((-q * n) / power)
     if (src === 'track') S.own += g
     out = g * boost(S)
     gain(S, out)

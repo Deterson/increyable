@@ -70,6 +70,9 @@ export const loopProgress = (S: GameState): number => ((S.step + S.acc / stepDur
 export const hotYield = (S: GameState): number =>
   1 + CFG.coolYield * lv(S, 'cool') + Math.min(S.heat, CFG.heatMax) / CFG.heatMax
 
+/** Nombre de fois que compte une action de la machine, selon la Puissance. */
+export const powerMult = (S: GameState): number => CFG.power[lv(S, 'power')]!
+
 export const stepDur = (S: GameState): number => CFG.step * Math.pow(CFG.factor.tempo, lv(S, 'tempo'))
 
 /** Multiplicateur de gains issu de l'acte 3. */

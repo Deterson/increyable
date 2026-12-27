@@ -28,10 +28,13 @@ export function rulesText(S: GameState): string {
     .join(' ')
 }
 
-export function upgradeText(k: UpgradeKey): string {
+/** `level` : le niveau déjà possédé. */
+export function upgradeText(k: UpgradeKey, level: number): string {
   const d = t.shop.descriptions
   const f = CFG.factor
   switch (k) {
+    case 'power':
+      return d.power(times(CFG.power[level + 1]!))
     case 'ext':
     case 'fac':
     case 'ven':

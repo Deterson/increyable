@@ -14,7 +14,7 @@ const S = game.state
 const GROUPS: { title: 'agents' | 'machine' | 'resources' | null; keys: UpgradeKey[] }[] = [
   { title: null, keys: ['deleg', 'renon'] },
   { title: 'agents', keys: ['agent', 'sonde', 'soin', 'charte'] },
-  { title: 'machine', keys: ['head', 'piste', 'cell', 'tempo', 'erase', 'fordism'] },
+  { title: 'machine', keys: ['head', 'power', 'piste', 'cell', 'tempo', 'erase', 'fordism'] },
   { title: 'resources', keys: ['ext', 'fac', 'ven', 'qual', 'cool'] },
 ]
 
@@ -29,8 +29,9 @@ const groups = computed(() => {
         const level = lv(s, k)
         return {
           k,
-          name: t.shop.names[k] + (level > 0 && k !== 'piste' ? ` ${level}` : ''),
-          text: upgradeText(k),
+          // La Puissance annonce le rang qu'on achète, en chiffres romains.
+          name: t.shop.names[k] + (k === 'power' ? ` ${'I'.repeat(level + 1)}` : level > 0 && k !== 'piste' ? ` ${level}` : ''),
+          text: upgradeText(k, level),
           cost: fmt(c),
           pivot: !!UPGRADES[k].pivot,
           state: canAfford(s, c),

@@ -28,6 +28,7 @@ Touches Q, S, D, F pour les quatre actions (la rangée de repos en AZERTY). Sur 
 - Une boucle fait 16 temps de 0,5 s au départ, la même pour toutes les pistes. Jusqu'à 4 pistes.
 - Une piste contient au plus une action par temps, et 4 actions au départ (12 au maximum).
 - Sans l’amélioration **Tête de lecture** (100 crédits), les pistes ne jouent pas : à la fin de chaque boucle, la machine fait d’un coup toutes les actions posées, et la surchauffe se juge après le lot. Une barre montre l’avancement. La Tête de lecture joue les actions une à une, en musique.
+- **Puissance I, II, III** : chaque action de la machine compte 2, 3 puis 4 fois (sauf Refroidir), sans chauffer davantage. Une vente puissante écoule plus de pièces sans faire chuter le prix davantage. Les gestes à la main ne changent pas.
 - La **machine** (10 crédits) donne la première piste. On pose une action sur une case d’un clic, et on la change en recliquant. La vider demande l’amélioration **Suppression de case** : clic droit, ou clics successifs jusqu’à la case vide.
 
 À chaque temps, les actions sont résolues dans l'ordre Extraire, Façonner, Vendre, Refroidir, avec une règle :
@@ -57,4 +58,4 @@ Des actions sur un même temps ne se gênent pas et ne se renforcent pas. L’am
 
 ## Rythme mesuré
 
-Par les robots de `sim/`, pas par des joueurs : environ 37 minutes avec des pistes en canon, 40 avec des pistes au hasard.
+Par les robots de `sim/`, pas par des joueurs : environ 20 minutes avec des pistes en canon comme au hasard.

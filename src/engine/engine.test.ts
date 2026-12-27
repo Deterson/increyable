@@ -439,6 +439,54 @@ describe('sans Tête de lecture', () => {
   })
 })
 
+describe('Puissance', () => {
+  const sale = (power: number, src: 'machine' | 'main') => {
+    const S = fresh(1)
+    S.ups.power = power
+    S.pieces = 1000
+    if (src === 'main') return { S, out: fires(press(S, 'sell').events)[0]!.out }
+    S.tracks = [track({ 1: 'sell' })]
+    return { S, out: fires(step(S))[0]!.out }
+  }
+
+  it('fait compter chaque action de la machine deux, trois puis quatre fois', () => {
+    const base = sale(0, 'machine')
+    for (const level of [1, 2, 3]) {
+      const boosted = sale(level, 'machine')
+      expect(boosted.out).toBeCloseTo(base.out * (level + 1))
+      expect(1000 - boosted.S.pieces).toBeCloseTo((1000 - base.S.pieces) * (level + 1))
+      expect(boosted.S.dem).toBeCloseTo(base.S.dem)
+    }
+    const S = fresh(1)
+    S.ups.power = 3
+    S.tracks = [track({ 1: 'extract' })]
+    expect(fires(step(S))[0]!.out).toBeCloseTo(4 * CFG.ext)
+  })
+
+  it('ne change ni les gestes à la main ni Refroidir, et ne chauffe pas plus', () => {
+    expect(sale(3, 'main').out).toBeCloseTo(sale(0, 'main').out)
+    const S = fresh(1)
+    S.ups.power = 3
+    S.flags.cool = true
+    S.heat = 90
+    S.tracks = [track({ 1: 'cool' })]
+    expect(fires(step(S))[0]!.out).toBeCloseTo(CFG.cool)
+    S.heat = 0
+    S.tracks = [emptyTrack(), track({ [(S.step + 1) % CFG.steps]: 'extract' })]
+    step(S)
+    expect(S.heat).toBeCloseTo(CFG.heat.extract)
+  })
+
+  it('a trois rangs, une fois la machine installée', () => {
+    const S = fresh(1)
+    expect(avail(S, 'power')).toBe(false)
+    S.tracks = [emptyTrack()]
+    S.cr = 1e6
+    for (let i = 0; i < 3; i++) expect(buy(S, 'power').ok).toBe(true)
+    expect(avail(S, 'power')).toBe(false)
+  })
+})
+
 describe('achats', () => {
   it('le coût croît avec le niveau', () => {
     const S = fresh(1)
@@ -869,7 +917,7 @@ describe('moteur', () => {
   it('l’acte 2 de départ a le gain attendu d’un canon à quatre pistes', () => {
     const S = jumpTo(2, 1)
     // Mesuré par le moteur : un témoin, à mettre à jour avec l'équilibrage.
-    expect(bpNow(S)).toBeCloseTo(43.6, 0)
+    expect(bpNow(S)).toBeCloseTo(174.2, 0)
     expect(S.heat).toBeLessThan(5)
     expect(S.jams).toBe(0)
   })
