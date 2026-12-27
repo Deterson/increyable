@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { GIVE_KEYS } from '../engine/index.ts'
 import type { Action } from '../engine/index.ts'
 
 const SEMITONES = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 } as const
@@ -88,6 +89,13 @@ export function strumNotes(act: 1 | 2 | 3, loop: number): number[] {
   const chord = (['extract', 'shape', 'sell', 'cool'] as const).map((k) => noteFreq(k, act, loop)).sort((a, b) => a - b)
   return [...chord, ...chord.map((f) => f * 2)]
 }
+
+/** Accord d'un renoncement : durée au premier et au dernier, en secondes, et volume d'une note. */
+export const STRUM = { first: 0.4, last: 9, volume: 0.045 }
+
+/** Durée de l'accord du `count`-ième renoncement : très court au début, de plus en plus long. */
+export const strumLength = (count: number): number =>
+  STRUM.first * (STRUM.last / STRUM.first) ** ((count - 1) / (GIVE_KEYS.length - 1))
 
 /** Son de la surchauffe : montée et extinction en secondes, et filtre. */
 export const OVERHEAT = { attack: 0.6, release: 1.5, lowpass: 500, volume: 0.06 }
@@ -248,11 +256,11 @@ export function createSound(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
   }
 
   /** Accord gratté lentement, qui résonne, pour un renoncement. */
-  function strum(act: 1 | 2 | 3, loop: number): void {
+  function strum(act: 1 | 2 | 3, loop: number, count: number): void {
     if (!enabled.value || !ac) return
-    const tone: Tone = { detune: 0, wave: 'triangle', volume: 1, lowpass: 2400, length: 3 }
+    const tone: Tone = { detune: 0, wave: 'triangle', volume: 1, lowpass: 2400, length: strumLength(count) }
     const start = ac.currentTime
-    strumNotes(act, loop).forEach((freq, i) => note(ac!, tone.wave, freq, 0.03, start + i * 0.07, 1, 0, tone))
+    strumNotes(act, loop).forEach((freq, i) => note(ac!, tone.wave, freq, STRUM.volume, start + i * 0.07, 1, 0, tone))
   }
 
   /** Note grave qui enfle puis s'éteint, le temps d'une surchauffe de `seconds`. */

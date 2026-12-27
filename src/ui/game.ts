@@ -145,7 +145,7 @@ export function createGame(storage: Storage) {
           say(t.messages.spread)
           break
         case 'give':
-          sound.strum(S.act, S.loops - chordBase)
+          sound.strum(S.act, S.loops - chordBase, S.gave.length)
           // Après le dernier renoncement, l'écran de fin se passe de message.
           say(S.gave.length < GIVE_KEYS.length ? t.messages.gaveUp(t.renounce.names[e.key], times(GIVE_BOOST[e.key])) : '')
           break

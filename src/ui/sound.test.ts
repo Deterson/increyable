@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ECHO_FADE, ECHO_LOWPASS, ECHO_SPACING, LOOPS_PER_CHORD, PURCHASE_LENGTH, SHEPARD_FROM, TRACK_TONES, createSound, degreeFreq, envelope, noteFreq, overheatFreq, purchaseNotes, purchaseVibrato, strumNotes, toneOf, voices } from './sound.ts'
+import { ECHO_FADE, ECHO_LOWPASS, ECHO_SPACING, LOOPS_PER_CHORD, PURCHASE_LENGTH, SHEPARD_FROM, TRACK_TONES, createSound, degreeFreq, envelope, noteFreq, overheatFreq, purchaseNotes, purchaseVibrato, strumLength, strumNotes, toneOf, voices } from './sound.ts'
 
 // Fréquences des notes utilisées, en Hz.
 const HZ = {
@@ -92,6 +92,13 @@ describe('son d’un achat', () => {
 })
 
 describe('accord d’un renoncement', () => {
+  it('s’allonge à chaque renoncement, jusqu’à neuf secondes', () => {
+    const lengths = [1, 2, 3, 4, 5, 6, 7].map(strumLength)
+    expect(lengths[0]).toBeCloseTo(0.4)
+    expect(lengths[6]).toBeCloseTo(9)
+    for (let i = 1; i < 7; i++) expect(lengths[i]).toBeGreaterThan(lengths[i - 1]!)
+  })
+
   it('gratte l’accord en cours, du grave à l’aigu, sur deux octaves', () => {
     const notes = strumNotes(3, 2)
     expect(notes).toHaveLength(8)
