@@ -555,6 +555,23 @@ describe('acte 2 : les agents', () => {
     expect(S.agents.map((g) => g.lie)).toEqual(CFG.agentLies.slice(0, 3))
   })
 
+  it('la dérive possible suit la vitesse maximale, et se resserre quand on vérifie ou recadre', () => {
+    const S = jumpTo(2, 1)
+    S.cr = 1e6
+    buy(S, 'agent')
+    const g = S.agents[0]!
+    expect(g.low).toBe(1)
+    for (let i = 0; i < 400; i++) tick(S, 0.05)
+    expect(g.low).toBeLessThan(g.e)
+    S.att = 10
+    check(S, 0)
+    expect(g.low).toBe(g.e)
+    tick(S, 1)
+    expect(g.low).toBeLessThan(g.e)
+    fix(S, 0)
+    expect(g.low).toBe(1)
+  })
+
   it('l’efficacité baisse jusqu’à un plancher', () => {
     const S = jumpTo(2, 1)
     S.cr = 1e6

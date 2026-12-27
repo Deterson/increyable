@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { jumpTo, tick } from '../engine/index.ts'
+import { CFG, jumpTo, tick } from '../engine/index.ts'
 import { SAVE_KEY, SAVE_VERSION, decode, encode, loadGame, saveGame } from './index.ts'
 
 describe('sauvegarde', () => {
@@ -70,6 +70,11 @@ describe('sauvegarde', () => {
   it('donne la Tête de lecture aux parties qui avaient déjà des pistes', () => {
     const S = decode(JSON.stringify({ version: 3, state: { cr: 5, tracks: [['sell']], ups: {} } }))!
     expect(S.ups).toEqual({ head: 1 })
+  })
+
+  it('ne sait rien de la dérive des agents d’une sauvegarde plus ancienne', () => {
+    const S = decode(JSON.stringify({ version: 4, state: { cr: 5, tracks: [], agents: [{ e: 0.8, sp: 1, lie: 0, kn: 0 }] } }))!
+    expect(S.agents[0]!.low).toBe(CFG.effFloor)
   })
 
   it('renomme les actions d’une sauvegarde de version 1', () => {

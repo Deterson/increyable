@@ -160,6 +160,7 @@ export function tick(S: GameState, dt: number): GameEvent[] {
     const base = agentBase(S)
     for (const g of S.agents) {
       g.e = Math.max(CFG.effFloor, g.e - dr * g.sp * dt)
+      g.low = Math.max(CFG.effFloor, g.low - dr * (CFG.agentSpeed.min + CFG.agentSpeed.span) * dt)
       g.kn = Math.max(0, g.kn - dt)
       gain(S, base * g.e * dt)
     }
@@ -248,6 +249,7 @@ export function buy(S: GameState, k: BuyKey): Result {
     if (k === 'agent') {
       S.agents.push({
         e: 1,
+        low: 1,
         sp: CFG.agentSpeed.min + nextRandom(S) * CFG.agentSpeed.span,
         lie: CFG.agentLies[S.agents.length] ?? 0,
         kn: 0,
@@ -276,6 +278,7 @@ export function check(S: GameState, i: number): Result {
   if (!g || S.att < CFG.attCost.check) return NO
   S.att -= CFG.attCost.check
   g.kn = CFG.known.check
+  g.low = g.e
   return done([{ type: 'check', agent: i }])
 }
 
@@ -286,6 +289,7 @@ export function fix(S: GameState, i: number): Result {
   S.att -= CFG.attCost.fix
   const was = g.e
   g.e = 1
+  g.low = 1
   g.kn = CFG.known.fix
   return done([{ type: 'fix', agent: i, was }])
 }

@@ -29,6 +29,8 @@ export type BuyKey = UpgradeKey | 'rec'
 export interface Agent {
   /** Efficacité réelle, de 1 au plancher. */
   e: number
+  /** Plus basse efficacité possible pour qui ne connaît pas la vitesse de l'agent. */
+  low: number
   /** Vitesse de dérive propre à l'agent. */
   sp: number
   /** Trait fixe : écart entre l'efficacité annoncée et la vraie. */

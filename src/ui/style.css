@@ -606,13 +606,14 @@ button:disabled {
 }
 
 .ag i b {
+  --fill: var(--soft);
   display: block;
   height: 100%;
-  background: var(--soft);
+  background: linear-gradient(to right, var(--fill) var(--sure, 100%), color-mix(in oklab, var(--fill) 45%, var(--line)) var(--sure, 100%));
 }
 
 .ag i.v b {
-  background: var(--accent);
+  --fill: var(--accent);
 }
 
 /* Recadrage : plein jusqu'à l'ancienne efficacité, hachuré sur la part regagnée. */

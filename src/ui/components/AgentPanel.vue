@@ -34,7 +34,8 @@ const agents = computed(() =>
     // sur la barre, ne glissent pas pendant que l'agent dérive de nouveau.
     const fill = fixed
       ? { width: '100%', clipPath: `inset(0 ${100 - x * 100}% 0 0)`, '--before': was * 100 + '%' }
-      : { width: x * 100 + '%' }
+      : // Plein jusqu'au pire cas possible, atténué au-delà : la part qui a pu être perdue par dérive.
+        { width: x * 100 + '%', '--sure': (known ? 100 : Math.min(100, (g.low / x) * 100)) + '%' }
     return { i, name: t.agents.names[i], known, fixed, fill, label }
   }),
 )

@@ -42,6 +42,7 @@ Des actions sur un même temps ne se gênent pas et ne se renforcent pas. L’am
 - Le montant des crédits devient une estimation (± 30 %, réduite par les Sondes). Les achats utilisent le vrai montant. Un achat refusé bloque les achats 4 secondes.
 - Gain d'un agent = moyenne des 3 dernières boucles au moment de la délégation ou de la dernière diffusion, sans les ventes à la main × efficacité × (1 + autonomie) × bonus de l'acte 3.
 - L'efficacité part de 100 % et baisse jusqu'à un plancher de 15 %. Chaque agent a sa vitesse de dérive. L'autonomie, choisie par le joueur, augmente les gains et accélère la dérive.
+- La barre d’un agent montre aussi la dérive possible : de la valeur affichée jusqu’au pire cas depuis la dernière vérification.
 - Chaque agent annonce une efficacité plus ou moins fausse, selon un trait fixe : honnête, menteur, ou modeste.
 - L'attention (4 au départ, +1 toutes les 9 s) paie Vérifier (1), Recadrer (2) et Diffuser (2).
 

@@ -1,8 +1,8 @@
-import { fresh } from '../engine/index.ts'
+import { CFG, fresh } from '../engine/index.ts'
 import type { GameState } from '../engine/index.ts'
 
 export const SAVE_KEY = 'boucles-save'
-export const SAVE_VERSION = 4
+export const SAVE_VERSION = 5
 
 /** Une migration par changement de format : elle fait passer de la version n à n + 1. */
 export type Migration = (state: Record<string, unknown>) => Record<string, unknown>
@@ -34,6 +34,8 @@ export const MIGRATIONS: Record<number, Migration> = {
     const head = Array.isArray(s.tracks) && s.tracks.length ? { head: 1 } : {}
     return { ...state, ups: { ...ups, ...(edit ? { erase: edit } : {}), ...head }, seen, flags: { cool: !!flags?.cool } }
   },
+  // v5 : chaque agent retient sa plus basse efficacité possible, inconnue jusqu'à la prochaine vérification.
+  4: (s) => ({ ...s, agents: Array.isArray(s.agents) ? s.agents.map((g) => ({ ...g, low: CFG.effFloor })) : [] }),
 }
 
 interface Envelope {
